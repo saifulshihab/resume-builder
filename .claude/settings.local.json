@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm install:*)",
+      "Bash(npx shadcn@latest add input textarea label separator badge card tabs scroll-area --yes)"
+    ]
+  }
+}
