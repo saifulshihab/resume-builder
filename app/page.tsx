@@ -1,8 +1,17 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ResumeEditor } from "@/components/resume-builder/resume-editor";
 import { ResumePreview } from "@/components/resume-builder/resume-preview";
 import { ResumeProvider } from "@/context/resume-context";
 import { ArrowRight, Download, FileText, Zap } from "lucide-react";
+
+export const metadata: Metadata = {
+  title: "Resume Builder — Build your resume in minutes",
+  description:
+    "A free, professional resume editor with real-time preview and one-click PDF export. No signup required.",
+  alternates: { canonical: "/" },
+  openGraph: { url: "/" },
+};
 
 export default function LandingPage() {
   return (
