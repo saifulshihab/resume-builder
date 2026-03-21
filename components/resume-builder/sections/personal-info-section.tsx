@@ -2,7 +2,7 @@
 
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useResume } from "@/context/resume_context";
+import { useResume } from "@/context/resume-context";
 
 export function PersonalInfoSection() {
   const { resume, dispatch } = useResume();

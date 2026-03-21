@@ -2,7 +2,7 @@
 
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { useResume } from "@/context/resume_context";
+import { useResume } from "@/context/resume-context";
 
 export function SummarySection() {
   const { resume, dispatch } = useResume();

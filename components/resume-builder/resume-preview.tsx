@@ -1,7 +1,7 @@
 "use client";
 
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { useResume } from "@/context/resume_context";
+import { useResume } from "@/context/resume-context";
 import { Button } from "@/components/ui/button";
 import { Download, Globe, GithubIcon, LinkedinIcon, Mail, MapPin, Phone } from "lucide-react";
 
@@ -43,7 +43,10 @@ export function ResumePreview() {
       <ScrollArea className="flex-1">
         <div className="flex justify-center px-6 py-8">
           {/* Resume Paper */}
-          <div id="resume-paper" className="w-full max-w-[680px] rounded-sm bg-white p-10 shadow-lg">
+          <div
+            id="resume-paper"
+            className="w-full max-w-[680px] rounded-sm bg-white p-10 shadow-lg"
+          >
             {/* Header */}
             <div className="mb-6 text-center">
               {personalInfo.name && (

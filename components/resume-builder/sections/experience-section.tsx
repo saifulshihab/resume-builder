@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
-import { useResume } from "@/context/resume_context";
+import { useResume } from "@/context/resume-context";
 import type { Experience } from "@/types/resume";
 import { PlusCircle, Trash2 } from "lucide-react";
 
