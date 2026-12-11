@@ -71,6 +71,10 @@ These fixed real bugs; don't undo them.
 - **Fonts must be static files** (`@fontsource/inter`, loaded with `next/font/local`). Chrome embeds variable
   fonts as Type 3 glyphs, which viewers render with missing strokes and ATS parsers can't read. Check with
   `pdffonts file.pdf`: expect `CID TrueType`, never `Type 3`.
+- Inter is loaded as two static subsets: basic Latin (`--font-inter`, preloaded) and extended Latin
+  (`--font-inter-ext`, ł ş č ő…, loaded only when needed via `unicode-range`). `--font-inter-ext` must come
+  **first** in `--font-sans` and keep `adjustFontFallback: false`; otherwise inter's Arial fallback renders
+  those letters (and Arial ends up in the PDF).
 - A section heading is one element (text + bottom border) and is wrapped with its first entry in a
   `break-inside-avoid` block, so a heading is never stranded at the bottom of a page. Entries are
   `break-inside-avoid`.

@@ -67,9 +67,14 @@
   --shadow-paper: 0 1px 3px rgba(28, 25, 23, 0.08), 0 12px 32px rgba(28, 25, 23, 0.1);
 }
 
-/* next/font sets --font-inter on <html> at runtime, so reference it inline. */
+/*
+ * next/font sets these variables on <html> at runtime, so reference them
+ * inline. The extended-Latin face comes first: it only covers its own
+ * unicode-range, and inter's fallback face would otherwise claim those letters.
+ */
 @theme inline {
-  --font-sans: var(--font-inter), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans:
+    var(--font-inter-ext), var(--font-inter), system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 @layer base {

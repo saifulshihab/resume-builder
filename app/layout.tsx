@@ -19,7 +19,12 @@ import {
  * variable fonts in PDFs: it converts them to Type 3 glyph outlines, which
  * many PDF viewers render with missing strokes and some ATS parsers can't
  * read. Static files are embedded as normal TrueType fonts.
+ *
+ * Files are read at build time and served from /_next/static/media; the
+ * running app never touches node_modules. Font loader options must be
+ * literal values, so the paths are written out in full.
  */
+/** Basic Latin: English and Western European text. Preloaded. */
 const inter = localFont({
   variable: "--font-inter",
   display: "swap",
@@ -28,6 +33,45 @@ const inter = localFont({
     { path: "../node_modules/@fontsource/inter/files/inter-latin-500-normal.woff2", weight: "500" },
     { path: "../node_modules/@fontsource/inter/files/inter-latin-600-normal.woff2", weight: "600" },
     { path: "../node_modules/@fontsource/inter/files/inter-latin-700-normal.woff2", weight: "700" },
+  ],
+});
+
+/**
+ * Extended Latin (ł, ş, ğ, č, ő…), for Central European, Turkish and similar
+ * names. The unicode-range (copied from @fontsource/inter) means browsers
+ * download it only when a page contains these letters, so it isn't preloaded.
+ * It has no fallback of its own: it is listed before `inter` in --font-sans,
+ * and inter's Arial-based fallback would otherwise catch these letters first.
+ */
+const interExt = localFont({
+  variable: "--font-inter-ext",
+  display: "swap",
+  preload: false,
+  adjustFontFallback: false,
+  declarations: [
+    {
+      prop: "unicode-range",
+      value:
+        "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF",
+    },
+  ],
+  src: [
+    {
+      path: "../node_modules/@fontsource/inter/files/inter-latin-ext-400-normal.woff2",
+      weight: "400",
+    },
+    {
+      path: "../node_modules/@fontsource/inter/files/inter-latin-ext-500-normal.woff2",
+      weight: "500",
+    },
+    {
+      path: "../node_modules/@fontsource/inter/files/inter-latin-ext-600-normal.woff2",
+      weight: "600",
+    },
+    {
+      path: "../node_modules/@fontsource/inter/files/inter-latin-ext-700-normal.woff2",
+      weight: "700",
+    },
   ],
 });
 
@@ -76,7 +120,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} antialiased`}>
+    <html lang="en" className={`${inter.variable} ${interExt.variable} antialiased`}>
       <body>
         {children}
         <Analytics />
