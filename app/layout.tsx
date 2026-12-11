@@ -1,8 +1,18 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import { Analytics } from "@vercel/analytics/next";
-import { BASE_OPEN_GRAPH, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
+import {
+  AUTHOR_NAME,
+  AUTHOR_URL,
+  BASE_OPEN_GRAPH,
+  SITE_DESCRIPTION,
+  SITE_KEYWORDS,
+  SITE_NAME,
+  SITE_TITLE,
+  SITE_URL,
+  THEME_COLOR,
+} from "@/lib/site";
 
 /*
  * Static (non-variable) Inter, one file per weight. Chrome cannot embed
@@ -23,22 +33,16 @@ const inter = localFont({
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
+  applicationName: SITE_NAME,
   title: {
     default: SITE_TITLE,
     template: `%s | ${SITE_NAME}`,
   },
   description: SITE_DESCRIPTION,
-  keywords: [
-    "resume builder",
-    "cv builder",
-    "free resume maker",
-    "resume editor",
-    "pdf resume",
-    "professional resume",
-    "ATS resume",
-    "online resume builder",
-  ],
-  authors: [{ name: SITE_NAME }],
+  keywords: SITE_KEYWORDS,
+  authors: [{ name: AUTHOR_NAME, url: AUTHOR_URL }],
+  creator: AUTHOR_NAME,
+  category: "productivity",
   openGraph: {
     ...BASE_OPEN_GRAPH,
     title: SITE_TITLE,
@@ -52,8 +56,18 @@ export const metadata: Metadata = {
   robots: {
     index: true,
     follow: true,
-    googleBot: { index: true, follow: true },
+    googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
   },
+  // Stops iOS from turning the sample resume's phone number into a link.
+  formatDetection: { telephone: false },
+  // Ownership check for Google Search Console; set it in the environment.
+  ...(process.env.GOOGLE_SITE_VERIFICATION && {
+    verification: { google: process.env.GOOGLE_SITE_VERIFICATION },
+  }),
+};
+
+export const viewport: Viewport = {
+  themeColor: THEME_COLOR,
 };
 
 export default function RootLayout({

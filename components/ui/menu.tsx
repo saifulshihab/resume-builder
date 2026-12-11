@@ -68,19 +68,6 @@ export function MenuItem({
   );
 }
 
-export function MenuGroup({ label, children }: { label?: ReactNode; children: ReactNode }) {
-  return (
-    <BaseMenu.Group className="flex flex-col gap-0.5">
-      {label ? (
-        <BaseMenu.GroupLabel className="text-muted px-2.5 pt-1 pb-0.5 text-xs font-medium">
-          {label}
-        </BaseMenu.GroupLabel>
-      ) : null}
-      {children}
-    </BaseMenu.Group>
-  );
-}
-
 export function MenuSeparator() {
   return <BaseMenu.Separator className="bg-line my-1 h-px" />;
 }

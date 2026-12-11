@@ -47,22 +47,44 @@ Copy `.env.example` to `.env.local` and adjust the values:
 cp .env.example .env.local
 ```
 
-| Variable              | Purpose                                                                                                                                            |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `NEXT_PUBLIC_APP_URL` | Public URL of the site (e.g. `https://example.com`). Used for canonical URLs, Open Graph tags, `robots.txt` and `sitemap.xml`. Read at build time. |
+| Variable                   | Purpose                                                                                                                                            |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_APP_URL`      | Public URL of the site (e.g. `https://example.com`). Used for canonical URLs, Open Graph tags, `robots.txt` and `sitemap.xml`. Read at build time. |
+| `GOOGLE_SITE_VERIFICATION` | Optional. Google Search Console verification code; adds the `google-site-verification` meta tag. Read at build time.                               |
 
-If it isn't set, the app falls back to Vercel's `VERCEL_PROJECT_PRODUCTION_URL`, then to `http://localhost:3000`.
+If `NEXT_PUBLIC_APP_URL` isn't set, the app falls back to Vercel's `VERCEL_PROJECT_PRODUCTION_URL`, then to `http://localhost:3000`.
+
+## SEO and production
+
+- **Metadata:** titles, descriptions and keywords live in `lib/site.ts`; every page has a canonical URL and
+  Open Graph/Twitter tags with a generated preview image. The builder is `noindex`.
+- **Structured data:** the landing page publishes JSON-LD (`WebSite`, `WebApplication`, `Person`, `FAQPage`).
+  The FAQ text comes from `lib/faq.ts`, so the visible FAQ and the structured data always match.
+- **Crawling:** `robots.txt` and `sitemap.xml` are generated from `SITE_URL`.
+- **Icons:** favicon, SVG icon, Apple touch icon and a web app manifest (`app/manifest.ts`).
+- **Security headers:** set in `next.config.ts` (no `X-Powered-By`).
+- **Error pages:** custom 404 (`app/not-found.tsx`) and error boundary (`app/error.tsx`).
+
+After deploying, submit `https://<your-domain>/sitemap.xml` in Google Search Console and check the landing
+page with the [Rich Results Test](https://search.google.com/test/rich-results).
 
 ## Project Structure
 
 ```
 app/
-  page.tsx                # Landing page
+  page.tsx                # Landing page (+ JSON-LD structured data)
   opengraph-image.tsx     # Generated social preview image
+  manifest.ts             # Web app manifest
+  icon.svg, favicon.ico, apple-icon.png  # App icons
+  not-found.tsx, error.tsx               # 404 and error pages
+  robots.ts, sitemap.ts   # Crawler files
   globals.css             # Design tokens + print rules
   builder/
     page.tsx              # Resume editor page
 components/
+  landing/
+    builder-demo.tsx      # Live builder demo, rendered only in the browser
+  status-page.tsx         # Layout for the 404 and error pages
   resume-builder/
     builder-shell.tsx     # Top bar + responsive editor/preview layout
     builder-header.tsx    # Save status, actions, Download PDF
@@ -83,7 +105,8 @@ lib/
   resume-reducer.ts       # State transitions, sample data, validation + v1 migration
   resume-format.ts        # Date, description and link formatting
   print.ts                # "Download PDF" (browser print)
-  site.ts                 # Site URL, name and shared metadata
+  site.ts                 # Site URL, name, SEO copy and shared metadata
+  faq.ts                  # FAQ shown on the landing page and in JSON-LD
 types/
   resume.ts               # TypeScript types
 ```

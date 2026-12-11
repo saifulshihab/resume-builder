@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { buttonClass } from "@/components/ui/button";
-import { BuilderShell } from "@/components/resume-builder/builder-shell";
-import { ResumeProvider } from "@/context/resume-context";
+import { BuilderDemo } from "@/components/landing/builder-demo";
+import { FAQS } from "@/lib/faq";
 import {
   AUTHOR_NAME,
   AUTHOR_URL,
@@ -15,6 +15,7 @@ import {
 } from "@/lib/site";
 import {
   ArrowRight,
+  ChevronDown,
   CloudCheck,
   Download,
   FileText,
@@ -35,9 +36,69 @@ export const metadata: Metadata = {
   openGraph: { ...BASE_OPEN_GRAPH, url: "/", title: SITE_TITLE, description: SITE_DESCRIPTION },
 };
 
+/**
+ * Structured data for search engines: the site, the app (free, runs in the
+ * browser), its author, and the FAQ shown on this page.
+ */
+const JSON_LD = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": `${SITE_URL}/#website`,
+      url: SITE_URL,
+      name: SITE_NAME,
+      description: SITE_DESCRIPTION,
+      inLanguage: "en",
+    },
+    {
+      "@type": "WebApplication",
+      "@id": `${SITE_URL}/#app`,
+      name: SITE_NAME,
+      url: `${SITE_URL}/builder`,
+      description: SITE_DESCRIPTION,
+      applicationCategory: "BusinessApplication",
+      operatingSystem: "Any (web browser)",
+      browserRequirements: "Requires JavaScript",
+      isAccessibleForFree: true,
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      featureList: [
+        "Live A4 preview",
+        "Custom sections with drag-and-drop reordering",
+        "ATS-friendly PDF export",
+        "Autosave in the browser",
+        "No sign-up",
+      ],
+      image: `${SITE_URL}/opengraph-image`,
+      author: { "@id": `${SITE_URL}/#author` },
+      codeRepository: REPO_URL,
+    },
+    {
+      "@type": "Person",
+      "@id": `${SITE_URL}/#author`,
+      name: AUTHOR_NAME,
+      url: AUTHOR_URL,
+    },
+    {
+      "@type": "FAQPage",
+      "@id": `${SITE_URL}/#faq`,
+      mainEntity: FAQS.map((faq) => ({
+        "@type": "Question",
+        name: faq.question,
+        acceptedAnswer: { "@type": "Answer", text: faq.answer },
+      })),
+    },
+  ],
+};
+
 export default function LandingPage() {
   return (
     <div className="min-h-screen bg-white">
+      <script
+        type="application/ld+json"
+        // Escape "<" so the JSON can never close the script tag early.
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD).replace(/</g, "\\u003c") }}
+      />
       {/* Navbar */}
       <header className="sticky top-0 z-50 border-b bg-white/90 backdrop-blur-sm">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3">
@@ -70,8 +131,7 @@ export default function LandingPage() {
           Free &middot; No signup &middot; Open source
         </div>
         <h1 className="mb-4 text-5xl font-bold tracking-tight text-gray-900 md:text-6xl">
-          Build your Resume
-          <br />
+          Build your resume <br />
           <span className="text-gray-400">in minutes</span>
         </h1>
         <p className="mx-auto mb-8 max-w-lg text-lg text-gray-500">
@@ -115,9 +175,7 @@ export default function LandingPage() {
                 height: `${100 / 0.63}%`,
               }}
             >
-              <ResumeProvider persist={false}>
-                <BuilderShell />
-              </ResumeProvider>
+              <BuilderDemo />
             </div>
             {/* Bottom fade */}
             <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-white to-transparent" />
@@ -215,8 +273,34 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* FAQ */}
+      <section className="border-t bg-gray-50 px-6 py-20" aria-labelledby="faq-heading">
+        <div className="mx-auto max-w-3xl">
+          <h2
+            id="faq-heading"
+            className="mb-8 text-center text-3xl font-bold tracking-tight text-gray-900"
+          >
+            Frequently asked questions
+          </h2>
+          <div className="divide-y rounded-xl border bg-white">
+            {FAQS.map((faq) => (
+              <details key={faq.question} className="group px-5">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 font-medium text-gray-900 [&::-webkit-details-marker]:hidden">
+                  {faq.question}
+                  <ChevronDown
+                    className="size-4 shrink-0 text-gray-400 transition-transform group-open:rotate-180"
+                    aria-hidden
+                  />
+                </summary>
+                <p className="m-0 pb-4 text-sm leading-relaxed text-gray-500">{faq.answer}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* Bottom CTA */}
-      <section className="border-t bg-gray-50 px-6 py-24 text-center">
+      <section className="border-t px-6 py-24 text-center">
         <h2 className="mb-3 text-4xl font-bold tracking-tight text-balance text-gray-900">
           Ready to land your next role?
         </h2>
