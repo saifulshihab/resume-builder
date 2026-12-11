@@ -3,19 +3,20 @@ import Link from "next/link";
 import { ResumeEditor } from "@/components/resume-builder/resume-editor";
 import { ResumePreview } from "@/components/resume-builder/resume-preview";
 import { ResumeProvider } from "@/context/resume-context";
+import { BASE_OPEN_GRAPH, SITE_DESCRIPTION, SITE_TITLE } from "@/lib/site";
 import { ArrowRight, Download, FileText, Zap } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Resume Builder — Build your resume in minutes",
-  description:
-    "A free, professional resume editor with real-time preview and one-click PDF export. No signup required.",
+  // `absolute` skips the layout's "%s | Resume Builder" template.
+  title: { absolute: SITE_TITLE },
+  description: SITE_DESCRIPTION,
   alternates: { canonical: "/" },
-  openGraph: { url: "/" },
+  openGraph: { ...BASE_OPEN_GRAPH, url: "/", title: SITE_TITLE, description: SITE_DESCRIPTION },
 };
 
 export default function LandingPage() {
   return (
-    <div className="h-screen overflow-y-auto bg-white">
+    <div className="min-h-screen bg-white">
       {/* Navbar */}
       <header className="sticky top-0 z-50 border-b bg-white/90 backdrop-blur-sm">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3">
@@ -58,7 +59,9 @@ export default function LandingPage() {
       </section>
 
       {/* Showcase */}
-      <section className="mx-auto max-w-6xl px-6 pb-20">
+      {/* Decorative: inert keeps its inputs and buttons out of the tab order
+          and the accessibility tree. */}
+      <section className="mx-auto max-w-6xl px-6 pb-20 print:hidden" aria-hidden inert>
         <div
           className="overflow-hidden rounded-2xl border border-gray-200 shadow-2xl shadow-gray-200/80"
           style={{ height: 520 }}
@@ -85,7 +88,7 @@ export default function LandingPage() {
                 height: `${100 / 0.63}%`,
               }}
             >
-              <ResumeProvider>
+              <ResumeProvider persist={false}>
                 <div className="flex overflow-hidden" style={{ height: "100vh" }}>
                   <div className="w-[420px] shrink-0 overflow-hidden">
                     <ResumeEditor />

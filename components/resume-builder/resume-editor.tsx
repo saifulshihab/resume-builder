@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowLeft } from "lucide-react";
+import { useResume } from "@/context/resume-context";
+import { ArrowLeft, Eraser, RotateCcw } from "lucide-react";
 import { EducationSection } from "./sections/education-section";
 import { ExperienceSection } from "./sections/experience-section";
 import { PersonalInfoSection } from "./sections/personal-info-section";
@@ -19,10 +21,24 @@ const TABS = [
 ];
 
 export function ResumeEditor() {
+  const { dispatch } = useResume();
+
+  function handleLoadSample() {
+    if (window.confirm("Replace your resume with the sample? Your current content will be lost.")) {
+      dispatch({ type: "RESET_TO_SAMPLE" });
+    }
+  }
+
+  function handleClearAll() {
+    if (window.confirm("Clear every field and start from a blank resume?")) {
+      dispatch({ type: "CLEAR_ALL" });
+    }
+  }
+
   return (
-    <div className="flex h-full flex-col border-r">
-      <div className="border-b px-6 py-4">
-        <div className="mb-3">
+    <div className="flex h-full flex-col md:border-r">
+      <div className="border-b px-4 py-3 sm:px-6 sm:py-4">
+        <div className="mb-3 flex items-center justify-between gap-2">
           <Link
             href="/"
             className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-xs transition-colors"
@@ -30,10 +46,25 @@ export function ResumeEditor() {
             <ArrowLeft className="h-3 w-3" />
             Home
           </Link>
+          <div className="flex items-center gap-1">
+            <Button variant="ghost" size="xs" onClick={handleLoadSample}>
+              <RotateCcw />
+              Load sample
+            </Button>
+            <Button
+              variant="ghost"
+              size="xs"
+              className="hover:text-destructive"
+              onClick={handleClearAll}
+            >
+              <Eraser />
+              Clear all
+            </Button>
+          </div>
         </div>
         <h1 className="text-lg font-semibold tracking-tight">Resume Builder</h1>
         <p className="text-muted-foreground text-sm">
-          Edit your resume on the left, preview updates instantly on the right.
+          Changes preview instantly and are saved in this browser.
         </p>
       </div>
       <Tabs defaultValue="personal" className="flex min-h-0 flex-1 flex-col">
@@ -49,7 +80,7 @@ export function ResumeEditor() {
         {TABS.map((tab) => (
           <TabsContent key={tab.value} value={tab.value} className="mt-0 min-h-0 flex-1">
             <ScrollArea className="h-full">
-              <div className="p-6">{tab.component}</div>
+              <div className="p-4 sm:p-6">{tab.component}</div>
             </ScrollArea>
           </TabsContent>
         ))}

@@ -1,28 +1,27 @@
 import type { Metadata } from "next";
-import { ResumeEditor } from "@/components/resume-builder/resume-editor";
-import { ResumePreview } from "@/components/resume-builder/resume-preview";
+import { BuilderShell } from "@/components/resume-builder/builder-shell";
 import { ResumeProvider } from "@/context/resume-context";
+import { BASE_OPEN_GRAPH } from "@/lib/site";
+
+const title = "Resume Editor";
+const description =
+  "Edit your resume with live preview. Fill in your details and download a professional PDF instantly.";
 
 export const metadata: Metadata = {
-  title: "Resume Editor",
-  description:
-    "Edit your resume with live preview. Fill in your details and download a professional PDF instantly.",
+  title,
+  description,
   alternates: { canonical: "/builder" },
-  openGraph: { url: "/builder" },
-  robots: { index: false, follow: false },
+  openGraph: { ...BASE_OPEN_GRAPH, url: "/builder", description },
+  twitter: { card: "summary_large_image", description },
+  // Kept out of search results via this meta tag. robots.txt must not block
+  // /builder, or crawlers would never see it.
+  robots: { index: false, follow: true },
 };
 
 export default function BuilderPage() {
   return (
     <ResumeProvider>
-      <div className="flex h-screen overflow-hidden">
-        <div className="w-[420px] shrink-0 overflow-hidden">
-          <ResumeEditor />
-        </div>
-        <div className="min-w-0 flex-1 overflow-hidden">
-          <ResumePreview />
-        </div>
-      </div>
+      <BuilderShell />
     </ResumeProvider>
   );
 }

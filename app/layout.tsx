@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import { Analytics } from "@vercel/analytics/next";
+import { BASE_OPEN_GRAPH, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -9,13 +10,12 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"),
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: "Resume Builder — Build your resume in minutes",
-    template: "%s | Resume Builder",
+    default: SITE_TITLE,
+    template: `%s | ${SITE_NAME}`,
   },
-  description:
-    "A free, professional resume editor with real-time preview and one-click PDF export. No signup required.",
+  description: SITE_DESCRIPTION,
   keywords: [
     "resume builder",
     "cv builder",
@@ -26,19 +26,16 @@ export const metadata: Metadata = {
     "ATS resume",
     "online resume builder",
   ],
-  authors: [{ name: "Resume Builder" }],
+  authors: [{ name: SITE_NAME }],
   openGraph: {
-    type: "website",
-    siteName: "Resume Builder",
-    title: "Resume Builder — Build your resume in minutes",
-    description:
-      "A free, professional resume editor with real-time preview and one-click PDF export. No signup required.",
+    ...BASE_OPEN_GRAPH,
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
   },
   twitter: {
     card: "summary_large_image",
-    title: "Resume Builder — Build your resume in minutes",
-    description:
-      "A free, professional resume editor with real-time preview and one-click PDF export. No signup required.",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
   },
   robots: {
     index: true,
@@ -53,9 +50,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} h-full antialiased`}>
-      <body className="h-full overflow-hidden">{children}</body>
-      <Analytics />
+    <html lang="en" className={`${inter.variable} antialiased`}>
+      <body>
+        {children}
+        <Analytics />
+      </body>
     </html>
   );
 }

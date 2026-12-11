@@ -15,29 +15,29 @@ export function PersonalInfoSection() {
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-4">
-        <div className="col-span-2 space-y-1.5">
-          <Label htmlFor="name">Full Name</Label>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="space-y-1.5 sm:col-span-2">
+          <Label htmlFor="personal-name">Full Name</Label>
           <Input
-            id="name"
+            id="personal-name"
             value={personalInfo.name}
             onChange={handleChange("name")}
             placeholder="Alex Johnson"
           />
         </div>
-        <div className="col-span-2 space-y-1.5">
-          <Label htmlFor="title">Professional Title</Label>
+        <div className="space-y-1.5 sm:col-span-2">
+          <Label htmlFor="personal-title">Professional Title</Label>
           <Input
-            id="title"
+            id="personal-title"
             value={personalInfo.title}
             onChange={handleChange("title")}
             placeholder="Senior Software Engineer"
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="email">Email</Label>
+          <Label htmlFor="personal-email">Email</Label>
           <Input
-            id="email"
+            id="personal-email"
             type="email"
             value={personalInfo.email}
             onChange={handleChange("email")}
@@ -45,45 +45,45 @@ export function PersonalInfoSection() {
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="phone">Phone</Label>
+          <Label htmlFor="personal-phone">Phone</Label>
           <Input
-            id="phone"
+            id="personal-phone"
             value={personalInfo.phone}
             onChange={handleChange("phone")}
             placeholder="+1 (555) 000-0000"
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="location">Location</Label>
+          <Label htmlFor="personal-location">Location</Label>
           <Input
-            id="location"
+            id="personal-location"
             value={personalInfo.location}
             onChange={handleChange("location")}
             placeholder="City, State"
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="website">Website</Label>
+          <Label htmlFor="personal-website">Website</Label>
           <Input
-            id="website"
+            id="personal-website"
             value={personalInfo.website}
             onChange={handleChange("website")}
             placeholder="yoursite.com"
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="linkedin">LinkedIn</Label>
+          <Label htmlFor="personal-linkedin">LinkedIn</Label>
           <Input
-            id="linkedin"
+            id="personal-linkedin"
             value={personalInfo.linkedin}
             onChange={handleChange("linkedin")}
             placeholder="linkedin.com/in/you"
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="github">GitHub</Label>
+          <Label htmlFor="personal-github">GitHub</Label>
           <Input
-            id="github"
+            id="personal-github"
             value={personalInfo.github}
             onChange={handleChange("github")}
             placeholder="github.com/you"

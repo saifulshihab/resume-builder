@@ -128,6 +128,16 @@
   }
 }
 
+/*
+ * Printing ("Download PDF"): the builder hides its chrome with `print:hidden`
+ * and lets the resume flow in normal document order, so long resumes continue
+ * onto further pages.
+ *
+ * The @page margin must stay 0: browsers draw their own headers and footers
+ * (date, page title, URL, page numbers) inside the page margin, and with no
+ * margin there is nowhere to put them. The visible margins come from padding
+ * on the resume paper, repeated per page (see resume-preview.tsx).
+ */
 @media print {
   @page {
     size: A4;
@@ -136,22 +146,8 @@
 
   html,
   body {
-    visibility: hidden;
     height: auto !important;
     overflow: visible !important;
-  }
-
-  #resume-paper {
-    visibility: visible;
-    position: fixed;
-    inset: 0;
-    width: 100%;
-    height: auto;
-    box-shadow: none !important;
-    border-radius: 0 !important;
-  }
-
-  #resume-paper * {
-    visibility: visible;
+    background: white !important;
   }
 }

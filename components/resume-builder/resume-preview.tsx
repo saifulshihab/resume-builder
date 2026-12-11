@@ -1,238 +1,254 @@
 "use client";
 
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { useResume } from "@/context/resume-context";
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { useResume } from "@/context/resume-context";
+import { formatDateRange, parseDescription, toHref, toTelHref } from "@/lib/resume-format";
 import { Download, Globe, GithubIcon, LinkedinIcon, Mail, MapPin, Phone } from "lucide-react";
-
-function formatDate(dateStr: string): string {
-  if (!dateStr) return "";
-  const [year, month] = dateStr.split("-");
-  const date = new Date(Number(year), Number(month) - 1);
-  return date.toLocaleDateString("en-US", { month: "short", year: "numeric" });
-}
 
 export function ResumePreview() {
   const { resume } = useResume();
   const { personalInfo, summary, experience, education, skills } = resume;
 
-  const hasContact =
-    personalInfo.email ||
-    personalInfo.phone ||
-    personalInfo.location ||
-    personalInfo.website ||
-    personalInfo.linkedin ||
-    personalInfo.github;
+  const visibleExperience = experience.filter((exp) => exp.company || exp.position);
+  const visibleEducation = education.filter((edu) => edu.school);
+  const visibleSkills = skills.filter((sg) => sg.items);
+
+  const contacts: { key: string; icon: ReactNode; label: string; href?: string }[] = [
+    {
+      key: "email",
+      icon: <Mail />,
+      label: personalInfo.email,
+      href: `mailto:${personalInfo.email}`,
+    },
+    {
+      key: "phone",
+      icon: <Phone />,
+      label: personalInfo.phone,
+      href: toTelHref(personalInfo.phone),
+    },
+    { key: "location", icon: <MapPin />, label: personalInfo.location },
+    {
+      key: "website",
+      icon: <Globe />,
+      label: personalInfo.website,
+      href: toHref(personalInfo.website),
+    },
+    {
+      key: "linkedin",
+      icon: <LinkedinIcon />,
+      label: personalInfo.linkedin,
+      href: toHref(personalInfo.linkedin),
+    },
+    {
+      key: "github",
+      icon: <GithubIcon />,
+      label: personalInfo.github,
+      href: toHref(personalInfo.github),
+    },
+  ].filter((c) => c.label.trim());
+
+  const isEmpty =
+    !personalInfo.name &&
+    !summary &&
+    visibleExperience.length === 0 &&
+    visibleEducation.length === 0 &&
+    visibleSkills.length === 0;
 
   function handleDownload() {
+    // Browsers use the document title as the default PDF file name.
+    const previousTitle = document.title;
+    const name = personalInfo.name.trim();
+    document.title = name ? `${name} - Resume` : "Resume";
+    window.addEventListener("afterprint", () => (document.title = previousTitle), { once: true });
     window.print();
   }
 
   return (
-    <div className="bg-muted/30 flex h-full flex-col">
-      <div className="flex items-center justify-between border-b px-6 py-4">
+    <div className="bg-muted/30 flex h-full flex-col print:block print:h-auto print:bg-white">
+      <div className="flex items-center justify-between gap-4 border-b px-4 py-3 sm:px-6 sm:py-4 print:hidden">
         <div>
           <h2 className="text-lg font-semibold tracking-tight">Preview</h2>
-          <p className="text-muted-foreground text-sm">Updates in real-time as you type</p>
+          <p className="text-muted-foreground hidden text-sm sm:block">
+            Updates in real-time as you type
+          </p>
         </div>
-        <Button onClick={handleDownload} size="sm" variant="outline">
+        <Button
+          onClick={handleDownload}
+          size="sm"
+          variant="outline"
+          title='Opens the print dialog. Choose "Save as PDF" as the destination.'
+        >
           <Download />
           Download PDF
         </Button>
       </div>
-      <ScrollArea className="flex-1">
-        <div className="flex justify-center px-6 py-8">
-          {/* Resume Paper */}
-          <div
-            id="resume-paper"
-            className="w-full max-w-[680px] rounded-sm bg-white p-10 shadow-lg"
-          >
-            {/* Header */}
-            <div className="mb-6 text-center">
+      <div className="min-h-0 flex-1 overflow-y-auto print:overflow-visible">
+        <div className="flex justify-center px-3 py-6 sm:px-6 sm:py-8 print:block print:p-0">
+          {/*
+            Resume paper: A4 width on screen. In print, @page has no margin (so
+            browsers can't add date/URL headers and footers); the margins are
+            this padding instead, and box-decoration-clone repeats it on every
+            page.
+          */}
+          <article className="w-full max-w-[210mm] rounded-sm bg-white p-6 text-[#333] shadow-lg sm:px-[16mm] sm:py-[14mm] print:max-w-none print:rounded-none print:box-decoration-clone print:px-[16mm] print:py-[14mm] print:shadow-none">
+            <header className="mb-6 text-center">
               {personalInfo.name && (
-                <h1 className="mb-1 text-3xl font-bold tracking-wide" style={{ color: "#111" }}>
+                <h1 className="mb-1 text-3xl font-bold tracking-wide text-[#111]">
                   {personalInfo.name}
                 </h1>
               )}
               {personalInfo.title && (
-                <p className="mb-3 text-base font-medium tracking-wide" style={{ color: "#555" }}>
+                <p className="mb-3 text-base font-medium tracking-wide text-[#555]">
                   {personalInfo.title}
                 </p>
               )}
-              {hasContact && (
-                <div
-                  className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs"
-                  style={{ color: "#444" }}
-                >
-                  {personalInfo.email && (
-                    <span className="flex items-center gap-1">
-                      <Mail className="h-3 w-3" />
-                      {personalInfo.email}
-                    </span>
-                  )}
-                  {personalInfo.phone && (
-                    <span className="flex items-center gap-1">
-                      <Phone className="h-3 w-3" />
-                      {personalInfo.phone}
-                    </span>
-                  )}
-                  {personalInfo.location && (
-                    <span className="flex items-center gap-1">
-                      <MapPin className="h-3 w-3" />
-                      {personalInfo.location}
-                    </span>
-                  )}
-                  {personalInfo.website && (
-                    <span className="flex items-center gap-1">
-                      <Globe className="h-3 w-3" />
-                      {personalInfo.website}
-                    </span>
-                  )}
-                  {personalInfo.linkedin && (
-                    <span className="flex items-center gap-1">
-                      <LinkedinIcon className="h-3 w-3" />
-                      {personalInfo.linkedin}
-                    </span>
-                  )}
-                  {personalInfo.github && (
-                    <span className="flex items-center gap-1">
-                      <GithubIcon className="h-3 w-3" />
-                      {personalInfo.github}
-                    </span>
-                  )}
-                </div>
+              {contacts.length > 0 && (
+                <ul className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-[#444]">
+                  {contacts.map((c) => (
+                    <li
+                      key={c.key}
+                      className="flex items-center gap-1 [&_svg]:size-3 [&_svg]:shrink-0"
+                    >
+                      {c.icon}
+                      {c.href ? (
+                        <a
+                          href={c.href}
+                          className="hover:underline"
+                          {...(c.href.startsWith("https://") && {
+                            target: "_blank",
+                            rel: "noreferrer",
+                          })}
+                        >
+                          {c.label}
+                        </a>
+                      ) : (
+                        c.label
+                      )}
+                    </li>
+                  ))}
+                </ul>
               )}
-            </div>
+            </header>
 
-            {/* Divider */}
-            {personalInfo.name && (
-              <div className="mb-5 border-t-2" style={{ borderColor: "#1a1a1a" }} />
-            )}
+            {personalInfo.name && <div className="mb-5 border-t-2 border-[#1a1a1a]" />}
 
-            {/* Summary */}
-            {summary && (
+            {summary.trim() && (
               <section className="mb-5">
                 <SectionHeading>Professional Summary</SectionHeading>
-                <p className="text-sm leading-relaxed" style={{ color: "#333" }}>
-                  {summary}
-                </p>
+                <RichText text={summary} className="text-sm leading-relaxed" />
               </section>
             )}
 
-            {/* Experience */}
-            {experience.length > 0 && experience.some((e) => e.company || e.position) && (
+            {visibleExperience.length > 0 && (
               <section className="mb-5">
                 <SectionHeading>Experience</SectionHeading>
                 <div className="space-y-4">
-                  {experience
-                    .filter((exp) => exp.company || exp.position)
-                    .map((exp) => (
-                      <div key={exp.id}>
-                        <div className="flex items-start justify-between">
-                          <div>
-                            <p className="text-sm font-bold" style={{ color: "#111" }}>
-                              {exp.position}
-                            </p>
-                            <p className="text-sm font-medium" style={{ color: "#444" }}>
-                              {exp.company}
-                            </p>
-                          </div>
-                          <p className="shrink-0 text-xs" style={{ color: "#666" }}>
-                            {formatDate(exp.startDate)}
-                            {exp.startDate && (exp.endDate || exp.current) && " – "}
-                            {exp.current ? "Present" : formatDate(exp.endDate)}
-                          </p>
+                  {visibleExperience.map((exp) => (
+                    <div key={exp.id} className="break-inside-avoid">
+                      <div className="flex items-start justify-between gap-4">
+                        <div>
+                          <p className="text-sm font-bold text-[#111]">{exp.position}</p>
+                          <p className="text-sm font-medium text-[#444]">{exp.company}</p>
                         </div>
-                        {exp.description && (
-                          <p className="mt-1.5 text-xs leading-relaxed" style={{ color: "#444" }}>
-                            {exp.description}
-                          </p>
-                        )}
+                        <p className="shrink-0 text-xs text-[#666]">
+                          {formatDateRange(exp.startDate, exp.endDate, exp.current)}
+                        </p>
                       </div>
-                    ))}
+                      {exp.description.trim() && (
+                        <RichText
+                          text={exp.description}
+                          className="mt-1.5 text-xs leading-relaxed text-[#444]"
+                        />
+                      )}
+                    </div>
+                  ))}
                 </div>
               </section>
             )}
 
-            {/* Education */}
-            {education.length > 0 && education.some((e) => e.school) && (
+            {visibleEducation.length > 0 && (
               <section className="mb-5">
                 <SectionHeading>Education</SectionHeading>
                 <div className="space-y-3">
-                  {education
-                    .filter((edu) => edu.school)
-                    .map((edu) => (
-                      <div key={edu.id} className="flex items-start justify-between">
-                        <div>
-                          <p className="text-sm font-bold" style={{ color: "#111" }}>
-                            {edu.school}
-                          </p>
-                          <p className="text-xs" style={{ color: "#444" }}>
-                            {[edu.degree, edu.field].filter(Boolean).join(" in ")}
-                            {edu.gpa && (
-                              <span style={{ color: "#666" }}> &middot; GPA: {edu.gpa}</span>
-                            )}
-                          </p>
-                        </div>
-                        <p className="shrink-0 text-xs" style={{ color: "#666" }}>
-                          {formatDate(edu.startDate)}
-                          {edu.startDate && edu.endDate && " – "}
-                          {formatDate(edu.endDate)}
+                  {visibleEducation.map((edu) => (
+                    <div
+                      key={edu.id}
+                      className="flex break-inside-avoid items-start justify-between gap-4"
+                    >
+                      <div>
+                        <p className="text-sm font-bold text-[#111]">{edu.school}</p>
+                        <p className="text-xs text-[#444]">
+                          {[edu.degree, edu.field].filter(Boolean).join(" in ")}
+                          {edu.gpa && <span className="text-[#666]"> &middot; GPA: {edu.gpa}</span>}
                         </p>
                       </div>
-                    ))}
+                      <p className="shrink-0 text-xs text-[#666]">
+                        {formatDateRange(edu.startDate, edu.endDate)}
+                      </p>
+                    </div>
+                  ))}
                 </div>
               </section>
             )}
 
-            {/* Skills */}
-            {skills.length > 0 && skills.some((s) => s.items) && (
-              <section>
+            {visibleSkills.length > 0 && (
+              <section className="break-inside-avoid">
                 <SectionHeading>Skills</SectionHeading>
                 <div className="space-y-1.5">
-                  {skills
-                    .filter((sg) => sg.items)
-                    .map((sg) => (
-                      <div key={sg.id} className="flex gap-2 text-xs" style={{ color: "#333" }}>
-                        {sg.category && (
-                          <span className="w-24 shrink-0 font-semibold" style={{ color: "#111" }}>
-                            {sg.category}:
-                          </span>
-                        )}
-                        <span className="leading-relaxed">{sg.items}</span>
-                      </div>
-                    ))}
+                  {visibleSkills.map((sg) => (
+                    <div key={sg.id} className="flex gap-2 text-xs">
+                      {sg.category && (
+                        <span className="w-28 shrink-0 font-semibold text-[#111]">
+                          {sg.category}:
+                        </span>
+                      )}
+                      <span className="leading-relaxed">{sg.items}</span>
+                    </div>
+                  ))}
                 </div>
               </section>
             )}
 
-            {/* Empty State */}
-            {!personalInfo.name &&
-              !summary &&
-              experience.every((e) => !e.company && !e.position) &&
-              education.every((e) => !e.school) &&
-              skills.every((s) => !s.items) && (
-                <div className="py-16 text-center" style={{ color: "#aaa" }}>
-                  <p className="text-sm">Start filling in the editor to see your resume here.</p>
-                </div>
-              )}
-          </div>
+            {isEmpty && (
+              <div className="py-16 text-center text-[#aaa] print:hidden">
+                <p className="text-sm">Start filling in the editor to see your resume here.</p>
+              </div>
+            )}
+          </article>
         </div>
-      </ScrollArea>
+      </div>
     </div>
   );
 }
 
-function SectionHeading({ children }: { children: React.ReactNode }) {
+/** Renders line breaks as paragraphs and "-"/"*"/"•" lines as bullet lists. */
+function RichText({ text, className }: { text: string; className?: string }) {
   return (
-    <div className="mb-2">
-      <h2
-        className="mb-1 text-xs font-bold tracking-widest uppercase"
-        style={{ color: "#333", letterSpacing: "0.12em" }}
-      >
-        {children}
-      </h2>
-      <div className="border-t" style={{ borderColor: "#bbb" }} />
+    <div className={className}>
+      {parseDescription(text).map((block, i) =>
+        block.type === "list" ? (
+          <ul key={i} className="list-disc space-y-0.5 pl-4 [&:not(:first-child)]:mt-1">
+            {block.items.map((item, j) => (
+              <li key={j}>{item}</li>
+            ))}
+          </ul>
+        ) : (
+          <p key={i} className="[&:not(:first-child)]:mt-1">
+            {block.text}
+          </p>
+        )
+      )}
+    </div>
+  );
+}
+
+function SectionHeading({ children }: { children: ReactNode }) {
+  // break-after keeps a heading from being stranded at the bottom of a page.
+  return (
+    <div className="mb-2 break-after-avoid">
+      <h2 className="mb-1 text-xs font-bold tracking-[0.12em] text-[#333] uppercase">{children}</h2>
+      <div className="border-t border-[#bbb]" />
     </div>
   );
 }

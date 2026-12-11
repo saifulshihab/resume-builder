@@ -15,10 +15,11 @@ export function SummarySection() {
         value={resume.summary}
         onChange={(e) => dispatch({ type: "UPDATE_SUMMARY", payload: e.target.value })}
         placeholder="Write a brief summary of your professional background and key achievements..."
-        className="min-h-[140px] resize-none"
+        className="min-h-[140px] resize-y"
+        aria-describedby="summary-hint"
       />
-      <p className="text-muted-foreground text-xs">
-        Aim for 2–4 sentences highlighting your experience and value.
+      <p id="summary-hint" className="text-muted-foreground text-xs">
+        Aim for 2–4 sentences highlighting your experience and value. Line breaks are kept.
       </p>
     </div>
   );

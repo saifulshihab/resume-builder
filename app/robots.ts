@@ -1,15 +1,11 @@
 import type { MetadataRoute } from "next";
+import { SITE_URL } from "@/lib/site";
 
 export default function robots(): MetadataRoute.Robots {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+  // /builder is not disallowed here on purpose: it carries a `noindex` meta
+  // tag, which crawlers can only see if they are allowed to fetch the page.
   return {
-    rules: [
-      {
-        userAgent: "*",
-        allow: "/",
-        disallow: "/builder",
-      },
-    ],
-    sitemap: `${baseUrl}/sitemap.xml`,
+    rules: [{ userAgent: "*", allow: "/" }],
+    sitemap: `${SITE_URL}/sitemap.xml`,
   };
 }
