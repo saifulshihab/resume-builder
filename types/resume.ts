@@ -9,36 +9,107 @@ export interface PersonalInfo {
   github: string;
 }
 
-export interface Experience {
+export interface ExperienceItem {
   id: string;
-  company: string;
   position: string;
+  company: string;
+  location: string;
   startDate: string;
   endDate: string;
   current: boolean;
   description: string;
 }
 
-export interface Education {
+export interface EducationItem {
   id: string;
   school: string;
   degree: string;
   field: string;
+  location: string;
   startDate: string;
   endDate: string;
   gpa: string;
+  description: string;
 }
 
-export interface SkillGroup {
+export interface SkillItem {
   id: string;
   category: string;
-  items: string;
+  skills: string;
 }
 
+export interface ProjectItem {
+  id: string;
+  name: string;
+  role: string;
+  url: string;
+  startDate: string;
+  endDate: string;
+  description: string;
+}
+
+export interface CertificationItem {
+  id: string;
+  name: string;
+  issuer: string;
+  date: string;
+  url: string;
+}
+
+export interface LanguageItem {
+  id: string;
+  language: string;
+  proficiency: string;
+}
+
+/** A free-form entry for sections the app has no type for (awards, volunteering…). */
+export interface CustomItem {
+  id: string;
+  title: string;
+  subtitle: string;
+  location: string;
+  startDate: string;
+  endDate: string;
+  description: string;
+}
+
+/** Item shape for each section type that holds a list of entries. */
+export interface SectionItemMap {
+  experience: ExperienceItem;
+  education: EducationItem;
+  skills: SkillItem;
+  projects: ProjectItem;
+  certifications: CertificationItem;
+  languages: LanguageItem;
+  custom: CustomItem;
+}
+
+export type ListSectionType = keyof SectionItemMap;
+export type SectionItem = SectionItemMap[ListSectionType];
+
+interface SectionBase {
+  id: string;
+  /** Heading shown on the resume; users can rename it. */
+  title: string;
+  /** Hidden sections keep their content but are left off the resume. */
+  hidden: boolean;
+}
+
+export interface SummarySection extends SectionBase {
+  type: "summary";
+  content: string;
+}
+
+export type ListSection<K extends ListSectionType = ListSectionType> = {
+  [T in K]: SectionBase & { type: T; items: SectionItemMap[T][] };
+}[K];
+
+export type ResumeSection = SummarySection | ListSection;
+export type SectionType = ResumeSection["type"];
+
 export interface ResumeData {
+  version: 2;
   personalInfo: PersonalInfo;
-  summary: string;
-  experience: Experience[];
-  education: Education[];
-  skills: SkillGroup[];
+  /** Rendered in this order. */
+  sections: ResumeSection[];
 }

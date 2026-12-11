@@ -1,12 +1,24 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { Analytics } from "@vercel/analytics/next";
 import { BASE_OPEN_GRAPH, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
 
-const inter = Inter({
+/*
+ * Static (non-variable) Inter, one file per weight. Chrome cannot embed
+ * variable fonts in PDFs: it converts them to Type 3 glyph outlines, which
+ * many PDF viewers render with missing strokes and some ATS parsers can't
+ * read. Static files are embedded as normal TrueType fonts.
+ */
+const inter = localFont({
   variable: "--font-inter",
-  subsets: ["latin"],
+  display: "swap",
+  src: [
+    { path: "../node_modules/@fontsource/inter/files/inter-latin-400-normal.woff2", weight: "400" },
+    { path: "../node_modules/@fontsource/inter/files/inter-latin-500-normal.woff2", weight: "500" },
+    { path: "../node_modules/@fontsource/inter/files/inter-latin-600-normal.woff2", weight: "600" },
+    { path: "../node_modules/@fontsource/inter/files/inter-latin-700-normal.woff2", weight: "700" },
+  ],
 });
 
 export const metadata: Metadata = {

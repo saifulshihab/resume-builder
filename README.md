@@ -4,7 +4,9 @@ A clean, professional resume editor with real-time preview and one-click PDF exp
 
 ## Features
 
-- **Real-time preview** — see every change instantly as you type
+- **Real-time preview** — see every change instantly on a true-to-size A4 page, with page-break guides
+- **Dynamic sections** — add Summary, Experience, Education, Skills, Projects, Certifications, Languages or any number of custom sections; rename or hide them
+- **Drag to reorder** — reorder sections and the entries inside them by mouse, touch or keyboard
 - **ATS-ready template** — clean design that passes applicant tracking systems
 - **PDF export** — download a print-ready A4 PDF with one click; long resumes flow onto extra pages
 - **Saved in your browser** — your resume is kept in `localStorage`, so a refresh doesn't lose work
@@ -23,8 +25,9 @@ A clean, professional resume editor with real-time preview and one-click PDF exp
 
 - [Next.js 16](https://nextjs.org) — framework
 - [Tailwind CSS v4](https://tailwindcss.com) — styling
-- [shadcn/ui](https://ui.shadcn.com) — UI components
-- [Inter](https://fonts.google.com/specimen/Inter) — font
+- [Base UI](https://base-ui.com) — accessible unstyled primitives (dialog, menu, tooltip, collapsible), styled in `components/ui`
+- [dnd-kit](https://dndkit.com) — drag-and-drop reordering
+- [Inter](https://rsms.me/inter/) via `@fontsource/inter` — font, self-hosted as static files so PDFs embed real TrueType fonts
 - [Lucide React](https://lucide.dev) — icons
 
 ## Getting Started
@@ -38,6 +41,12 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ### Environment variables
 
+Copy `.env.example` to `.env.local` and adjust the values:
+
+```bash
+cp .env.example .env.local
+```
+
 | Variable              | Purpose                                                                                                                                            |
 | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `NEXT_PUBLIC_APP_URL` | Public URL of the site (e.g. `https://example.com`). Used for canonical URLs, Open Graph tags, `robots.txt` and `sitemap.xml`. Read at build time. |
@@ -48,31 +57,42 @@ If it isn't set, the app falls back to Vercel's `VERCEL_PROJECT_PRODUCTION_URL`,
 
 ```
 app/
-  page.tsx              # Landing page
-  opengraph-image.tsx   # Generated social preview image
+  page.tsx                # Landing page
+  opengraph-image.tsx     # Generated social preview image
+  globals.css             # Design tokens + print rules
   builder/
-    page.tsx            # Resume editor page
+    page.tsx              # Resume editor page
 components/
   resume-builder/
-    builder-shell.tsx   # Responsive editor/preview layout
-    resume-editor.tsx   # Editor panel with tabbed sections
-    resume-preview.tsx  # Live resume preview + PDF download
-    sections/
-      personal-info-section.tsx
-      summary-section.tsx
-      experience-section.tsx
-      education-section.tsx
-      skills-section.tsx
-  ui/                   # shadcn/ui components
+    builder-shell.tsx     # Top bar + responsive editor/preview layout
+    builder-header.tsx    # Save status, actions, Download PDF
+    editor/
+      editor-panel.tsx    # Personal details + sortable sections + "Add section"
+      section-card.tsx    # One section: heading, show/hide, menu, content
+      list-section-editor.tsx # Sortable entries inside a section
+      item-fields.tsx     # Entry form generated from field definitions
+      sortable.tsx        # dnd-kit wrapper (mouse, touch, keyboard)
+    preview/
+      preview-pane.tsx    # Scales the A4 page to fit the pane
+      resume-document.tsx # The printable resume
+  ui/                     # Design-system components over Base UI
 context/
-  resume-context.tsx    # Resume state + localStorage persistence
+  resume-context.tsx      # Resume state + localStorage persistence
 lib/
-  resume-reducer.ts     # State transitions, sample data, stored-data validation
-  resume-format.ts      # Date, description and link formatting
-  site.ts               # Site URL, name and shared metadata
+  sections.ts             # Section types and their fields (single source of truth)
+  resume-reducer.ts       # State transitions, sample data, validation + v1 migration
+  resume-format.ts        # Date, description and link formatting
+  print.ts                # "Download PDF" (browser print)
+  site.ts                 # Site URL, name and shared metadata
 types/
-  resume.ts             # TypeScript types
+  resume.ts               # TypeScript types
 ```
+
+### Adding a section type
+
+Add its item type to `types/resume.ts` (`SectionItemMap`), its definition and fields to `SECTION_DEFS` in
+`lib/sections.ts`, an icon in `editor/section-icons.tsx`, and how it renders in `preview/resume-document.tsx`.
+The editor form, empty entries and stored-data validation are generated from the field definitions.
 
 ## Scripts
 

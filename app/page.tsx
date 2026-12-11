@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ResumeEditor } from "@/components/resume-builder/resume-editor";
-import { ResumePreview } from "@/components/resume-builder/resume-preview";
+import { BuilderShell } from "@/components/resume-builder/builder-shell";
 import { ResumeProvider } from "@/context/resume-context";
-import { BASE_OPEN_GRAPH, SITE_DESCRIPTION, SITE_TITLE } from "@/lib/site";
+import { BASE_OPEN_GRAPH, SITE_DESCRIPTION, SITE_TITLE, SITE_URL } from "@/lib/site";
 import { ArrowRight, Download, FileText, Zap } from "lucide-react";
 
 export const metadata: Metadata = {
@@ -21,12 +20,14 @@ export default function LandingPage() {
       <header className="sticky top-0 z-50 border-b bg-white/90 backdrop-blur-sm">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3">
           <div className="flex items-center gap-2">
-            <FileText className="h-5 w-5" />
+            <span className="bg-accent flex size-7 items-center justify-center rounded-md text-white">
+              <FileText className="size-4" aria-hidden />
+            </span>
             <span className="font-semibold tracking-tight">Resume Builder</span>
           </div>
           <Link
             href="/builder"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-black px-4 py-1.5 text-sm font-medium text-white transition-opacity hover:opacity-80"
+            className="bg-accent hover:bg-accent-strong inline-flex items-center gap-1.5 rounded-lg px-4 py-1.5 text-sm font-medium text-white transition-colors"
           >
             Start Building
             <ArrowRight className="h-3.5 w-3.5" />
@@ -51,7 +52,7 @@ export default function LandingPage() {
         </p>
         <Link
           href="/builder"
-          className="inline-flex items-center gap-2 rounded-xl bg-black px-7 py-3.5 font-semibold text-white transition-opacity hover:opacity-80"
+          className="bg-accent hover:bg-accent-strong inline-flex items-center gap-2 rounded-xl px-7 py-3.5 font-semibold text-white transition-colors"
         >
           Start Building for Free
           <ArrowRight className="h-4 w-4" />
@@ -71,9 +72,10 @@ export default function LandingPage() {
             <div className="h-3 w-3 rounded-full bg-red-400/90" />
             <div className="h-3 w-3 rounded-full bg-yellow-400/90" />
             <div className="h-3 w-3 rounded-full bg-green-400/90" />
-            <div className="mx-auto flex-1 text-center">
-              <span className="inline-block rounded-md border bg-white px-10 py-0.5 text-xs text-gray-400 shadow-sm">
-                resumebuilder.app/builder
+            <div className="mx-auto min-w-0 flex-1 text-center">
+              {/* The deployment's own address (see SITE_URL), so it follows domain changes. */}
+              <span className="inline-block max-w-full truncate rounded-md border bg-white px-4 py-0.5 align-middle text-xs whitespace-nowrap text-gray-400 shadow-sm sm:px-10">
+                {new URL(SITE_URL).host}/builder
               </span>
             </div>
           </div>
@@ -89,14 +91,7 @@ export default function LandingPage() {
               }}
             >
               <ResumeProvider persist={false}>
-                <div className="flex overflow-hidden" style={{ height: "100vh" }}>
-                  <div className="w-[420px] shrink-0 overflow-hidden">
-                    <ResumeEditor />
-                  </div>
-                  <div className="min-w-0 flex-1 overflow-hidden">
-                    <ResumePreview />
-                  </div>
-                </div>
+                <BuilderShell />
               </ResumeProvider>
             </div>
             {/* Bottom fade */}
@@ -139,7 +134,7 @@ export default function LandingPage() {
         <p className="mb-8 text-gray-500">Takes less than 5 minutes. No account needed.</p>
         <Link
           href="/builder"
-          className="inline-flex items-center gap-2 rounded-xl bg-black px-7 py-3.5 font-semibold text-white transition-opacity hover:opacity-80"
+          className="bg-accent hover:bg-accent-strong inline-flex items-center gap-2 rounded-xl px-7 py-3.5 font-semibold text-white transition-colors"
         >
           Build My Resume
           <ArrowRight className="h-4 w-4" />

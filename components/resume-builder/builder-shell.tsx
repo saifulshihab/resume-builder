@@ -1,53 +1,61 @@
 "use client";
 
-import { useState } from "react";
 import { Eye, PencilLine } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
-import { ResumeEditor } from "./resume-editor";
-import { ResumePreview } from "./resume-preview";
+import { BuilderHeader } from "./builder-header";
+import { EditorPanel } from "./editor/editor-panel";
+import { PreviewPane } from "./preview/preview-pane";
 
 type View = "edit" | "preview";
 
 /**
- * Side-by-side editor and preview from `md` up. On smaller screens one pane
- * shows at a time, switched from a bottom bar. Printing shows only the preview.
+ * Top bar, then editor and preview side by side from `lg` up. On smaller
+ * screens one pane shows at a time, switched from a bottom bar. Printing
+ * shows only the resume.
  */
 export function BuilderShell() {
   const [view, setView] = useState<View>("edit");
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden md:flex-row print:block print:h-auto print:overflow-visible">
-      <div
-        className={cn(
-          "min-h-0 flex-1 overflow-hidden md:w-[420px] md:flex-none md:shrink-0 print:hidden",
-          view === "edit" ? "block" : "hidden md:block"
-        )}
-      >
-        <ResumeEditor />
-      </div>
-      <div
-        className={cn(
-          "min-h-0 min-w-0 flex-1 overflow-hidden print:block print:overflow-visible",
-          view === "preview" ? "block" : "hidden md:block"
-        )}
-      >
-        <ResumePreview />
-      </div>
+    <TooltipProvider>
+      <div className="bg-canvas flex h-dvh flex-col overflow-hidden print:block print:h-auto print:overflow-visible">
+        <BuilderHeader />
+        <div className="flex min-h-0 flex-1 print:block">
+          <div
+            className={cn(
+              "border-line min-h-0 min-w-0 flex-1 lg:w-[460px] lg:flex-none lg:border-r xl:w-[520px] print:hidden",
+              view === "edit" ? "block" : "hidden lg:block"
+            )}
+          >
+            <EditorPanel />
+          </div>
+          <main
+            className={cn(
+              "min-h-0 min-w-0 flex-1 print:block",
+              view === "preview" ? "block" : "hidden lg:block"
+            )}
+          >
+            <PreviewPane />
+          </main>
+        </div>
 
-      <nav
-        aria-label="Builder view"
-        className="bg-background grid shrink-0 grid-cols-2 gap-1 border-t p-2 md:hidden print:hidden"
-      >
-        <ViewButton active={view === "edit"} onClick={() => setView("edit")}>
-          <PencilLine className="size-4" />
-          Edit
-        </ViewButton>
-        <ViewButton active={view === "preview"} onClick={() => setView("preview")}>
-          <Eye className="size-4" />
-          Preview
-        </ViewButton>
-      </nav>
-    </div>
+        <nav
+          aria-label="Builder view"
+          className="border-line bg-canvas grid shrink-0 grid-cols-2 gap-1 border-t p-2 lg:hidden print:hidden"
+        >
+          <ViewButton active={view === "edit"} onClick={() => setView("edit")}>
+            <PencilLine className="size-4" aria-hidden />
+            Edit
+          </ViewButton>
+          <ViewButton active={view === "preview"} onClick={() => setView("preview")}>
+            <Eye className="size-4" aria-hidden />
+            Preview
+          </ViewButton>
+        </nav>
+      </div>
+    </TooltipProvider>
   );
 }
 
@@ -58,7 +66,7 @@ function ViewButton({
 }: {
   active: boolean;
   onClick: () => void;
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
   return (
     <button
@@ -66,8 +74,8 @@ function ViewButton({
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        "flex items-center justify-center gap-2 rounded-md py-2 text-sm font-medium transition-colors",
-        active ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted"
+        "flex h-10 items-center justify-center gap-2 rounded-md text-sm font-medium transition-colors",
+        active ? "bg-accent text-white" : "text-muted hover:bg-hover hover:text-ink"
       )}
     >
       {children}

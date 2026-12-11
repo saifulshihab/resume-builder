@@ -14,7 +14,9 @@ import {
 import { SAMPLE_RESUME, parseResume, resumeReducer, type ResumeAction } from "@/lib/resume-reducer";
 import type { ResumeData } from "@/types/resume";
 
-const STORAGE_KEY = "resume-builder:resume:v1";
+const STORAGE_KEY = "resume-builder:resume:v2";
+/** Fixed-section format; read once, migrated, then removed. */
+const LEGACY_STORAGE_KEY = "resume-builder:resume:v1";
 
 interface ResumeContextValue {
   resume: ResumeData;
@@ -25,7 +27,8 @@ const ResumeContext = createContext<ResumeContextValue | null>(null);
 
 function readStoredResume(): ResumeData | null {
   try {
-    const stored = window.localStorage.getItem(STORAGE_KEY);
+    const stored =
+      window.localStorage.getItem(STORAGE_KEY) ?? window.localStorage.getItem(LEGACY_STORAGE_KEY);
     return stored ? parseResume(JSON.parse(stored)) : null;
   } catch {
     // Storage disabled (private mode, blocked cookies) or corrupt JSON.
@@ -63,11 +66,14 @@ export function ResumeProvider({
     if (!persist || pendingRestore.current === undefined) return;
     if (pendingRestore.current) {
       // Don't overwrite storage with the pre-restore render's state.
-      if (resume === pendingRestore.current) pendingRestore.current = null;
-      return;
+      if (resume !== pendingRestore.current) return;
+      // Restored: fall through and save once, which writes migrated data in
+      // the current format.
+      pendingRestore.current = null;
     }
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(resume));
+      window.localStorage.removeItem(LEGACY_STORAGE_KEY);
     } catch {
       // Quota exceeded or storage unavailable: keep working in memory.
     }

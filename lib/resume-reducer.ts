@@ -1,7 +1,34 @@
 import { newId } from "@/lib/resume-format";
-import type { Education, Experience, ResumeData, SkillGroup } from "@/types/resume";
+import { SECTION_DEFS, createItem, getListDef, isSectionType } from "@/lib/sections";
+import type {
+  ListSection,
+  ListSectionType,
+  PersonalInfo,
+  ResumeData,
+  ResumeSection,
+  SectionItem,
+  SectionType,
+} from "@/types/resume";
+
+const EMPTY_PERSONAL_INFO: PersonalInfo = {
+  name: "",
+  title: "",
+  email: "",
+  phone: "",
+  location: "",
+  website: "",
+  linkedin: "",
+  github: "",
+};
+
+export function createSection(type: SectionType, id: string): ResumeSection {
+  const base = { id, title: SECTION_DEFS[type].defaultTitle, hidden: false };
+  if (type === "summary") return { ...base, type, content: "" };
+  return { ...base, type, items: [] } as ListSection;
+}
 
 export const SAMPLE_RESUME: ResumeData = {
+  version: 2,
   personalInfo: {
     name: "Alex Johnson",
     title: "Senior Software Engineer",
@@ -12,92 +39,287 @@ export const SAMPLE_RESUME: ResumeData = {
     linkedin: "linkedin.com/in/alexjohnson",
     github: "github.com/alexjohnson",
   },
-  summary:
-    "Passionate software engineer with 6+ years of experience building scalable web applications. Proven track record of delivering high-quality products in fast-paced environments. Strong expertise in React, Node.js, and cloud technologies.",
-  experience: [
+  sections: [
     {
-      id: "sample-exp-1",
-      company: "TechCorp Inc.",
-      position: "Senior Software Engineer",
-      startDate: "2021-03",
-      endDate: "",
-      current: true,
-      description:
-        "- Led development of a microservices architecture serving 2M+ users.\n- Mentored a team of 5 engineers.\n- Reduced API response time by 40% through performance optimizations.",
+      id: "sample-summary",
+      type: "summary",
+      title: "Professional Summary",
+      hidden: false,
+      content:
+        "Senior software engineer with 8+ years of experience designing, building and scaling web platforms used by millions. Comfortable across the stack — from React front ends to distributed Node.js and Go services on AWS. Known for raising engineering quality through mentoring, pragmatic architecture and a strong focus on performance and accessibility.",
     },
     {
-      id: "sample-exp-2",
-      company: "StartupXYZ",
-      position: "Software Engineer",
-      startDate: "2018-06",
-      endDate: "2021-02",
-      current: false,
-      description:
-        "Built and maintained full-stack features using React and Node.js. Implemented CI/CD pipelines that reduced deployment time by 60%.",
+      id: "sample-experience",
+      type: "experience",
+      title: "Experience",
+      hidden: false,
+      items: [
+        {
+          id: "sample-exp-1",
+          position: "Senior Software Engineer",
+          company: "TechCorp Inc.",
+          location: "San Francisco, CA",
+          startDate: "2022-03",
+          endDate: "",
+          current: true,
+          description:
+            "- Lead a team of 6 engineers building the core payments platform, processing $40M+ per month.\n- Designed an event-driven microservices architecture that now serves 2M+ monthly users.\n- Reduced p95 API latency by 40% through query optimisation, caching and connection pooling.\n- Introduced design reviews and an on-call playbook, cutting production incidents by 35%.",
+        },
+        {
+          id: "sample-exp-2",
+          position: "Software Engineer II",
+          company: "StartupXYZ",
+          location: "Remote",
+          startDate: "2019-06",
+          endDate: "2022-02",
+          current: false,
+          description:
+            "- Built the customer dashboard in React and TypeScript, growing weekly active users 3×.\n- Implemented CI/CD pipelines with GitHub Actions and Docker, reducing deployment time by 60%.\n- Migrated a monolithic Express API to modular services with zero downtime.\n- Mentored 3 junior engineers through structured code reviews and pairing.",
+        },
+        {
+          id: "sample-exp-3",
+          position: "Software Engineer",
+          company: "Brightline Labs",
+          location: "Austin, TX",
+          startDate: "2017-07",
+          endDate: "2019-05",
+          current: false,
+          description:
+            "- Delivered features for a B2B analytics product used by 200+ enterprise customers.\n- Rebuilt the reporting engine in Python, making large exports 5× faster.\n- Raised unit-test coverage from 35% to 80% and introduced end-to-end tests.",
+        },
+        {
+          id: "sample-exp-4",
+          position: "Software Engineering Intern",
+          company: "CloudNine Systems",
+          location: "Seattle, WA",
+          startDate: "2016-06",
+          endDate: "2016-09",
+          current: false,
+          description:
+            "Built an internal tool for visualising service dependencies, adopted by 4 engineering teams.",
+        },
+      ],
     },
-  ],
-  education: [
     {
-      id: "sample-edu-1",
-      school: "University of California, Berkeley",
-      degree: "Bachelor of Science",
-      field: "Computer Science",
-      startDate: "2014-09",
-      endDate: "2018-05",
-      gpa: "3.8",
+      id: "sample-projects",
+      type: "projects",
+      title: "Projects",
+      hidden: false,
+      items: [
+        {
+          id: "sample-project-1",
+          name: "OpenMetrics Dashboard",
+          role: "Creator & maintainer",
+          url: "github.com/alexjohnson/openmetrics",
+          startDate: "2022-01",
+          endDate: "2024-12",
+          description:
+            "- Open-source monitoring dashboard for Prometheus with 1.2k GitHub stars and 40+ contributors.\n- Built with React, D3 and a Go backend; renders 100k data points smoothly.",
+        },
+        {
+          id: "sample-project-2",
+          name: "TinyQueue",
+          role: "Author",
+          url: "github.com/alexjohnson/tinyqueue",
+          startDate: "2020-04",
+          endDate: "2021-01",
+          description:
+            "Lightweight Redis-backed job queue for Node.js with retries, scheduling and a web UI. 15k+ weekly npm downloads.",
+        },
+        {
+          id: "sample-project-3",
+          name: "Accessible UI Kit",
+          role: "Co-author",
+          url: "alexjohnson.dev/ui-kit",
+          startDate: "2019-02",
+          endDate: "2019-08",
+          description:
+            "WCAG 2.1 AA compliant component library adopted by two non-profits for their public websites.",
+        },
+      ],
     },
-  ],
-  skills: [
     {
-      id: "sample-skill-1",
-      category: "Languages",
-      items: "TypeScript, JavaScript, Python, Go, SQL",
+      id: "sample-education",
+      type: "education",
+      title: "Education",
+      hidden: false,
+      items: [
+        {
+          id: "sample-edu-1",
+          school: "University of California, Berkeley",
+          degree: "Bachelor of Science",
+          field: "Computer Science",
+          location: "Berkeley, CA",
+          startDate: "2013-09",
+          endDate: "2017-05",
+          gpa: "3.8 / 4.0",
+          description:
+            "- Graduated with honours; Dean's List for 6 semesters.\n- Teaching assistant for Data Structures (CS 61B).",
+        },
+        {
+          id: "sample-edu-2",
+          school: "Stanford Center for Professional Development",
+          degree: "Graduate Certificate",
+          field: "Distributed Systems",
+          location: "Online",
+          startDate: "2020-09",
+          endDate: "2021-06",
+          gpa: "",
+          description: "",
+        },
+      ],
     },
     {
-      id: "sample-skill-2",
-      category: "Frameworks",
-      items: "React, Next.js, Node.js, Express, Tailwind CSS",
+      id: "sample-skills",
+      type: "skills",
+      title: "Skills",
+      hidden: false,
+      items: [
+        {
+          id: "sample-skill-1",
+          category: "Languages",
+          skills: "TypeScript, JavaScript, Go, Python, SQL, HTML & CSS",
+        },
+        {
+          id: "sample-skill-2",
+          category: "Frameworks",
+          skills: "React, Next.js, Node.js, Express, GraphQL, Tailwind CSS",
+        },
+        {
+          id: "sample-skill-3",
+          category: "Cloud & Data",
+          skills: "AWS (Lambda, ECS, RDS, S3), Docker, Kubernetes, PostgreSQL, Redis, Kafka",
+        },
+        {
+          id: "sample-skill-4",
+          category: "Practices",
+          skills: "System design, CI/CD, TDD, observability, accessibility (WCAG), mentoring",
+        },
+      ],
     },
     {
-      id: "sample-skill-3",
-      category: "Tools & Cloud",
-      items: "AWS, Docker, Kubernetes, PostgreSQL, Redis, Git",
+      id: "sample-certifications",
+      type: "certifications",
+      title: "Certifications",
+      hidden: false,
+      items: [
+        {
+          id: "sample-cert-1",
+          name: "AWS Certified Solutions Architect – Associate",
+          issuer: "Amazon Web Services",
+          date: "2023-04",
+          url: "",
+        },
+        {
+          id: "sample-cert-2",
+          name: "Certified Kubernetes Application Developer (CKAD)",
+          issuer: "The Linux Foundation",
+          date: "2021-11",
+          url: "",
+        },
+      ],
+    },
+    {
+      id: "sample-languages",
+      type: "languages",
+      title: "Languages",
+      hidden: false,
+      items: [
+        { id: "sample-lang-1", language: "English", proficiency: "Native" },
+        { id: "sample-lang-2", language: "Spanish", proficiency: "Professional" },
+        { id: "sample-lang-3", language: "German", proficiency: "Conversational" },
+      ],
+    },
+    {
+      id: "sample-custom-1",
+      type: "custom",
+      title: "Awards & Volunteering",
+      hidden: false,
+      items: [
+        {
+          id: "sample-custom-1-1",
+          title: "Engineering Excellence Award",
+          subtitle: "TechCorp Inc.",
+          location: "",
+          startDate: "2024-01",
+          endDate: "",
+          description: "Recognised for leading the payments platform re-architecture.",
+        },
+        {
+          id: "sample-custom-1-2",
+          title: "Volunteer Mentor",
+          subtitle: "Code Club SF",
+          location: "San Francisco, CA",
+          startDate: "2020-01",
+          endDate: "2023-12",
+          description: "Taught weekly programming sessions to high-school students.",
+        },
+      ],
     },
   ],
 };
 
+/** "Clear all": blank details and the four core sections, with no entries. */
 export const EMPTY_RESUME: ResumeData = {
-  personalInfo: {
-    name: "",
-    title: "",
-    email: "",
-    phone: "",
-    location: "",
-    website: "",
-    linkedin: "",
-    github: "",
-  },
-  summary: "",
-  experience: [],
-  education: [],
-  skills: [],
+  version: 2,
+  personalInfo: EMPTY_PERSONAL_INFO,
+  sections: [
+    createSection("summary", "empty-summary"),
+    createSection("experience", "empty-experience"),
+    createSection("education", "empty-education"),
+    createSection("skills", "empty-skills"),
+  ],
 };
 
+export type ItemPatch = Record<string, string | boolean>;
+
+/**
+ * Ids are created by the caller and passed in, so the reducer stays pure
+ * (React may call it twice in development).
+ */
 export type ResumeAction =
   | { type: "LOAD"; payload: ResumeData }
   | { type: "RESET_TO_SAMPLE" }
   | { type: "CLEAR_ALL" }
-  | { type: "UPDATE_PERSONAL_INFO"; payload: Partial<ResumeData["personalInfo"]> }
-  | { type: "UPDATE_SUMMARY"; payload: string }
-  | { type: "ADD_EXPERIENCE" }
-  | { type: "UPDATE_EXPERIENCE"; payload: { id: string; data: Partial<Experience> } }
-  | { type: "REMOVE_EXPERIENCE"; payload: string }
-  | { type: "ADD_EDUCATION" }
-  | { type: "UPDATE_EDUCATION"; payload: { id: string; data: Partial<Education> } }
-  | { type: "REMOVE_EDUCATION"; payload: string }
-  | { type: "ADD_SKILL_GROUP" }
-  | { type: "UPDATE_SKILL_GROUP"; payload: { id: string; data: Partial<SkillGroup> } }
-  | { type: "REMOVE_SKILL_GROUP"; payload: string };
+  | { type: "UPDATE_PERSONAL_INFO"; payload: Partial<PersonalInfo> }
+  | { type: "ADD_SECTION"; payload: { id: string; sectionType: SectionType } }
+  | {
+      type: "UPDATE_SECTION";
+      payload: { id: string; data: { title?: string; hidden?: boolean; content?: string } };
+    }
+  | { type: "REMOVE_SECTION"; payload: { id: string } }
+  | { type: "MOVE_SECTION"; payload: { id: string; toIndex: number } }
+  | { type: "ADD_ITEM"; payload: { sectionId: string; itemId: string } }
+  | { type: "UPDATE_ITEM"; payload: { sectionId: string; itemId: string; data: ItemPatch } }
+  | { type: "REMOVE_ITEM"; payload: { sectionId: string; itemId: string } }
+  | { type: "DUPLICATE_ITEM"; payload: { sectionId: string; itemId: string; newItemId: string } }
+  | { type: "MOVE_ITEM"; payload: { sectionId: string; itemId: string; toIndex: number } };
+
+/** Moves the element with `id` to `toIndex`, clamped to the list bounds. */
+export function moveById<T extends { id: string }>(list: T[], id: string, toIndex: number): T[] {
+  const from = list.findIndex((x) => x.id === id);
+  const to = Math.max(0, Math.min(list.length - 1, toIndex));
+  if (from === -1 || from === to) return list;
+  const next = list.slice();
+  const [moved] = next.splice(from, 1);
+  next.splice(to, 0, moved);
+  return next;
+}
+
+function mapListSection(
+  state: ResumeData,
+  sectionId: string,
+  update: (items: SectionItem[], section: ListSection) => SectionItem[]
+): ResumeData {
+  return {
+    ...state,
+    sections: state.sections.map((s) =>
+      s.id === sectionId && s.type !== "summary"
+        ? ({ ...s, items: update(s.items, s) } as ListSection)
+        : s
+    ),
+  };
+}
 
 export function resumeReducer(state: ResumeData, action: ResumeAction): ResumeData {
   switch (action.type) {
@@ -109,87 +331,73 @@ export function resumeReducer(state: ResumeData, action: ResumeAction): ResumeDa
       return EMPTY_RESUME;
     case "UPDATE_PERSONAL_INFO":
       return { ...state, personalInfo: { ...state.personalInfo, ...action.payload } };
-    case "UPDATE_SUMMARY":
-      return { ...state, summary: action.payload };
-    case "ADD_EXPERIENCE":
+
+    case "ADD_SECTION": {
+      const { id, sectionType } = action.payload;
+      const exists = state.sections.some((s) => s.type === sectionType);
+      if (exists && SECTION_DEFS[sectionType].unique) return state;
+      return { ...state, sections: [...state.sections, createSection(sectionType, id)] };
+    }
+    case "UPDATE_SECTION": {
+      const { id, data } = action.payload;
       return {
         ...state,
-        experience: [
-          ...state.experience,
-          {
-            id: newId(),
-            company: "",
-            position: "",
-            startDate: "",
-            endDate: "",
-            current: false,
-            description: "",
-          },
-        ],
+        sections: state.sections.map((s) => {
+          if (s.id !== id) return s;
+          const { content, ...rest } = data;
+          const next = { ...s, ...rest };
+          return next.type === "summary" && content !== undefined ? { ...next, content } : next;
+        }),
       };
-    case "UPDATE_EXPERIENCE":
+    }
+    case "REMOVE_SECTION":
+      return { ...state, sections: state.sections.filter((s) => s.id !== action.payload.id) };
+    case "MOVE_SECTION":
       return {
         ...state,
-        experience: state.experience.map((exp) =>
-          exp.id === action.payload.id ? { ...exp, ...action.payload.data } : exp
-        ),
+        sections: moveById(state.sections, action.payload.id, action.payload.toIndex),
       };
-    case "REMOVE_EXPERIENCE":
-      return {
-        ...state,
-        experience: state.experience.filter((exp) => exp.id !== action.payload),
-      };
-    case "ADD_EDUCATION":
-      return {
-        ...state,
-        education: [
-          ...state.education,
-          {
-            id: newId(),
-            school: "",
-            degree: "",
-            field: "",
-            startDate: "",
-            endDate: "",
-            gpa: "",
-          },
-        ],
-      };
-    case "UPDATE_EDUCATION":
-      return {
-        ...state,
-        education: state.education.map((edu) =>
-          edu.id === action.payload.id ? { ...edu, ...action.payload.data } : edu
-        ),
-      };
-    case "REMOVE_EDUCATION":
-      return {
-        ...state,
-        education: state.education.filter((edu) => edu.id !== action.payload),
-      };
-    case "ADD_SKILL_GROUP":
-      return {
-        ...state,
-        skills: [...state.skills, { id: newId(), category: "", items: "" }],
-      };
-    case "UPDATE_SKILL_GROUP":
-      return {
-        ...state,
-        skills: state.skills.map((sg) =>
-          sg.id === action.payload.id ? { ...sg, ...action.payload.data } : sg
-        ),
-      };
-    case "REMOVE_SKILL_GROUP":
-      return {
-        ...state,
-        skills: state.skills.filter((sg) => sg.id !== action.payload),
-      };
+
+    case "ADD_ITEM":
+      return mapListSection(state, action.payload.sectionId, (items, section) => [
+        ...items,
+        createItem(section.type, action.payload.itemId),
+      ]);
+    case "UPDATE_ITEM": {
+      const { sectionId, itemId, data } = action.payload;
+      return mapListSection(state, sectionId, (items) =>
+        items.map((item) => (item.id === itemId ? ({ ...item, ...data } as SectionItem) : item))
+      );
+    }
+    case "REMOVE_ITEM":
+      return mapListSection(state, action.payload.sectionId, (items) =>
+        items.filter((item) => item.id !== action.payload.itemId)
+      );
+    case "DUPLICATE_ITEM": {
+      const { sectionId, itemId, newItemId } = action.payload;
+      return mapListSection(state, sectionId, (items) => {
+        const index = items.findIndex((item) => item.id === itemId);
+        if (index === -1) return items;
+        const copy = { ...items[index], id: newItemId };
+        return [...items.slice(0, index + 1), copy, ...items.slice(index + 1)];
+      });
+    }
+    case "MOVE_ITEM": {
+      const { sectionId, itemId, toIndex } = action.payload;
+      return mapListSection(state, sectionId, (items) => moveById(items, itemId, toIndex));
+    }
     default:
       return state;
   }
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+// ---------------------------------------------------------------------------
+// Reading stored data
+// ---------------------------------------------------------------------------
+
+type Raw = Record<string, unknown>;
+
+function isRecord(value: unknown): value is Raw {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
@@ -197,52 +405,75 @@ function str(value: unknown): string {
   return typeof value === "string" ? value : "";
 }
 
-function list<T>(value: unknown, map: (item: Record<string, unknown>) => T): T[] {
-  return Array.isArray(value) ? value.filter(isRecord).map(map) : [];
+function records(value: unknown): Raw[] {
+  return Array.isArray(value) ? value.filter(isRecord) : [];
+}
+
+function parsePersonalInfo(raw: Raw): PersonalInfo {
+  const info = isRecord(raw.personalInfo) ? raw.personalInfo : {};
+  const result = { ...EMPTY_PERSONAL_INFO };
+  for (const key of Object.keys(result) as (keyof PersonalInfo)[]) result[key] = str(info[key]);
+  return result;
+}
+
+/** Coerces a stored entry to its type's fields; unknown keys are dropped. */
+function parseItem(type: ListSectionType, raw: Raw): SectionItem {
+  const item: ItemPatch = { id: str(raw.id) || newId() };
+  for (const field of getListDef(type).fields) {
+    item[field.key] = field.kind === "toggle" ? raw[field.key] === true : str(raw[field.key]);
+  }
+  return item as unknown as SectionItem;
+}
+
+function parseSection(raw: Raw): ResumeSection | null {
+  if (!isSectionType(raw.type)) return null;
+  const base = {
+    id: str(raw.id) || newId(),
+    title: typeof raw.title === "string" ? raw.title : SECTION_DEFS[raw.type].defaultTitle,
+    hidden: raw.hidden === true,
+  };
+  if (raw.type === "summary") return { ...base, type: "summary", content: str(raw.content) };
+  const type = raw.type;
+  return { ...base, type, items: records(raw.items).map((i) => parseItem(type, i)) } as ListSection;
+}
+
+/** Version 1 stored fixed fields (summary, experience, education, skills). */
+function migrateV1(raw: Raw): ResumeData {
+  return {
+    version: 2,
+    personalInfo: parsePersonalInfo(raw),
+    sections: [
+      { ...createSection("summary", newId()), content: str(raw.summary) } as ResumeSection,
+      {
+        ...createSection("experience", newId()),
+        items: records(raw.experience).map((e) => parseItem("experience", e)),
+      } as ResumeSection,
+      {
+        ...createSection("education", newId()),
+        items: records(raw.education).map((e) => parseItem("education", e)),
+      } as ResumeSection,
+      {
+        ...createSection("skills", newId()),
+        // v1 called the comma-separated list "items".
+        items: records(raw.skills).map((s) => parseItem("skills", { ...s, skills: s.items })),
+      } as ResumeSection,
+    ],
+  };
 }
 
 /**
- * Validates data read from storage. Returns null when it is not a resume;
- * otherwise fills any missing or mistyped fields with empty values, so data
- * saved by an older version of the app still loads.
+ * Validates stored data. Accepts the current format and version 1, filling
+ * missing or mistyped fields with empty values. Returns null for anything
+ * that is not a resume.
  */
 export function parseResume(raw: unknown): ResumeData | null {
   if (!isRecord(raw) || !isRecord(raw.personalInfo)) return null;
-  const info = raw.personalInfo;
+  if (!Array.isArray(raw.sections)) return migrateV1(raw);
   return {
-    personalInfo: {
-      name: str(info.name),
-      title: str(info.title),
-      email: str(info.email),
-      phone: str(info.phone),
-      location: str(info.location),
-      website: str(info.website),
-      linkedin: str(info.linkedin),
-      github: str(info.github),
-    },
-    summary: str(raw.summary),
-    experience: list(raw.experience, (e) => ({
-      id: str(e.id) || newId(),
-      company: str(e.company),
-      position: str(e.position),
-      startDate: str(e.startDate),
-      endDate: str(e.endDate),
-      current: e.current === true,
-      description: str(e.description),
-    })),
-    education: list(raw.education, (e) => ({
-      id: str(e.id) || newId(),
-      school: str(e.school),
-      degree: str(e.degree),
-      field: str(e.field),
-      startDate: str(e.startDate),
-      endDate: str(e.endDate),
-      gpa: str(e.gpa),
-    })),
-    skills: list(raw.skills, (s) => ({
-      id: str(s.id) || newId(),
-      category: str(s.category),
-      items: str(s.items),
-    })),
+    version: 2,
+    personalInfo: parsePersonalInfo(raw),
+    sections: records(raw.sections)
+      .map(parseSection)
+      .filter((s): s is ResumeSection => s !== null),
   };
 }
