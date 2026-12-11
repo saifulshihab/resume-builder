@@ -1,0 +1,263 @@
+import { describe, expect, it } from "vitest";
+import {
+  EMPTY_RESUME,
+  SAMPLE_RESUME,
+  createSection,
+  moveById,
+  parseResume,
+  resumeReducer,
+  type ResumeAction,
+} from "./resume-reducer";
+import { createItem, isItemEmpty } from "./sections";
+import type { ListSection, ResumeData, ResumeSection } from "@/types/resume";
+
+const run = (state: ResumeData, ...actions: ResumeAction[]) => actions.reduce(resumeReducer, state);
+const section = (state: ResumeData, id: string) => state.sections.find((s) => s.id === id)!;
+const items = (state: ResumeData, id: string) => (section(state, id) as ListSection).items;
+
+describe("moveById", () => {
+  const list = [{ id: "a" }, { id: "b" }, { id: "c" }];
+  it("moves forwards and backwards", () => {
+    expect(moveById(list, "a", 2).map((x) => x.id)).toEqual(["b", "c", "a"]);
+    expect(moveById(list, "c", 0).map((x) => x.id)).toEqual(["c", "a", "b"]);
+  });
+  it("clamps the target and ignores unknown ids", () => {
+    expect(moveById(list, "a", 99).map((x) => x.id)).toEqual(["b", "c", "a"]);
+    expect(moveById(list, "c", -5).map((x) => x.id)).toEqual(["c", "a", "b"]);
+    expect(moveById(list, "zzz", 0)).toBe(list);
+    expect(moveById(list, "b", 1)).toBe(list);
+  });
+});
+
+describe("sections", () => {
+  it("adds a section with its default heading", () => {
+    const state = run(EMPTY_RESUME, {
+      type: "ADD_SECTION",
+      payload: { id: "p1", sectionType: "projects" },
+    });
+    expect(section(state, "p1")).toEqual({
+      id: "p1",
+      type: "projects",
+      title: "Projects",
+      hidden: false,
+      items: [],
+    });
+  });
+
+  it("allows built-in types once but custom sections many times", () => {
+    const withExperience = run(EMPTY_RESUME, {
+      type: "ADD_SECTION",
+      payload: { id: "x", sectionType: "experience" },
+    });
+    expect(withExperience).toBe(EMPTY_RESUME);
+
+    const withCustoms = run(
+      EMPTY_RESUME,
+      { type: "ADD_SECTION", payload: { id: "c1", sectionType: "custom" } },
+      { type: "ADD_SECTION", payload: { id: "c2", sectionType: "custom" } }
+    );
+    expect(withCustoms.sections.filter((s) => s.type === "custom")).toHaveLength(2);
+  });
+
+  it("renames, hides and edits summary content", () => {
+    const state = run(
+      EMPTY_RESUME,
+      { type: "UPDATE_SECTION", payload: { id: "empty-summary", data: { title: "About me" } } },
+      { type: "UPDATE_SECTION", payload: { id: "empty-summary", data: { hidden: true } } },
+      { type: "UPDATE_SECTION", payload: { id: "empty-summary", data: { content: "Hi" } } }
+    );
+    expect(section(state, "empty-summary")).toMatchObject({
+      title: "About me",
+      hidden: true,
+      content: "Hi",
+    });
+  });
+
+  it("never adds summary content to a list section", () => {
+    const state = run(EMPTY_RESUME, {
+      type: "UPDATE_SECTION",
+      payload: { id: "empty-skills", data: { content: "nope" } },
+    });
+    expect(section(state, "empty-skills")).not.toHaveProperty("content");
+  });
+
+  it("reorders and removes sections", () => {
+    const moved = run(EMPTY_RESUME, {
+      type: "MOVE_SECTION",
+      payload: { id: "empty-skills", toIndex: 0 },
+    });
+    expect(moved.sections.map((s) => s.type)).toEqual([
+      "skills",
+      "summary",
+      "experience",
+      "education",
+    ]);
+    const removed = run(moved, { type: "REMOVE_SECTION", payload: { id: "empty-summary" } });
+    expect(removed.sections.map((s) => s.type)).toEqual(["skills", "experience", "education"]);
+  });
+});
+
+describe("items", () => {
+  const sectionId = "empty-experience";
+
+  it("adds blank entries built from the field definitions", () => {
+    const state = run(EMPTY_RESUME, { type: "ADD_ITEM", payload: { sectionId, itemId: "i1" } });
+    expect(items(state, sectionId)).toEqual([
+      {
+        id: "i1",
+        position: "",
+        company: "",
+        location: "",
+        startDate: "",
+        endDate: "",
+        current: false,
+        description: "",
+      },
+    ]);
+  });
+
+  it("updates, duplicates, moves and removes entries", () => {
+    let state = run(
+      EMPTY_RESUME,
+      { type: "ADD_ITEM", payload: { sectionId, itemId: "a" } },
+      { type: "ADD_ITEM", payload: { sectionId, itemId: "b" } },
+      { type: "UPDATE_ITEM", payload: { sectionId, itemId: "a", data: { company: "Acme" } } }
+    );
+    expect(items(state, sectionId)[0]).toMatchObject({ company: "Acme" });
+
+    state = run(state, {
+      type: "DUPLICATE_ITEM",
+      payload: { sectionId, itemId: "a", newItemId: "a2" },
+    });
+    expect(items(state, sectionId).map((i) => i.id)).toEqual(["a", "a2", "b"]);
+    expect(items(state, sectionId)[1]).toMatchObject({ company: "Acme" });
+
+    state = run(state, { type: "MOVE_ITEM", payload: { sectionId, itemId: "b", toIndex: 0 } });
+    expect(items(state, sectionId).map((i) => i.id)).toEqual(["b", "a", "a2"]);
+
+    state = run(state, { type: "REMOVE_ITEM", payload: { sectionId, itemId: "a" } });
+    expect(items(state, sectionId).map((i) => i.id)).toEqual(["b", "a2"]);
+  });
+
+  it("leaves other sections untouched", () => {
+    const state = run(EMPTY_RESUME, { type: "ADD_ITEM", payload: { sectionId, itemId: "i1" } });
+    expect(section(state, "empty-skills")).toBe(section(EMPTY_RESUME, "empty-skills"));
+  });
+
+  it("ignores item actions aimed at the summary", () => {
+    const state = run(EMPTY_RESUME, {
+      type: "ADD_ITEM",
+      payload: { sectionId: "empty-summary", itemId: "x" },
+    });
+    expect(section(state, "empty-summary")).toBe(section(EMPTY_RESUME, "empty-summary"));
+  });
+});
+
+describe("whole-resume actions", () => {
+  it("clears, resets and loads", () => {
+    expect(run(SAMPLE_RESUME, { type: "CLEAR_ALL" })).toBe(EMPTY_RESUME);
+    expect(run(EMPTY_RESUME, { type: "RESET_TO_SAMPLE" })).toBe(SAMPLE_RESUME);
+    const loaded = { ...EMPTY_RESUME, sections: [] };
+    expect(run(SAMPLE_RESUME, { type: "LOAD", payload: loaded })).toBe(loaded);
+  });
+
+  it("updates personal info without touching other fields", () => {
+    const next = run(SAMPLE_RESUME, { type: "UPDATE_PERSONAL_INFO", payload: { name: "Sam" } });
+    expect(next.personalInfo.name).toBe("Sam");
+    expect(next.personalInfo.email).toBe(SAMPLE_RESUME.personalInfo.email);
+    expect(next.sections).toBe(SAMPLE_RESUME.sections);
+  });
+});
+
+describe("parseResume", () => {
+  it("round-trips a saved resume", () => {
+    expect(parseResume(JSON.parse(JSON.stringify(SAMPLE_RESUME)))).toEqual(SAMPLE_RESUME);
+  });
+
+  it("rejects values that are not a resume", () => {
+    expect(parseResume(null)).toBeNull();
+    expect(parseResume("text")).toBeNull();
+    expect(parseResume([])).toBeNull();
+    expect(parseResume({ sections: [] })).toBeNull();
+  });
+
+  it("drops unknown section types and coerces fields", () => {
+    const parsed = parseResume({
+      personalInfo: { name: "Sam", email: 42 },
+      sections: [
+        { type: "unknown", id: "u" },
+        { type: "experience", id: "e", items: [{ company: "Co", current: "yes" }, "junk"] },
+        { type: "summary", id: "s", content: 5, hidden: true },
+      ],
+    })!;
+    expect(parsed.personalInfo).toMatchObject({ name: "Sam", email: "" });
+    expect(parsed.sections.map((s) => s.type)).toEqual(["experience", "summary"]);
+    const [experience, summary] = parsed.sections as [ListSection, ResumeSection];
+    expect(experience.title).toBe("Experience");
+    expect(experience.items).toHaveLength(1);
+    expect(experience.items[0]).toMatchObject({ company: "Co", current: false, position: "" });
+    expect(experience.items[0].id).toBeTruthy();
+    expect(summary).toMatchObject({ content: "", hidden: true });
+  });
+
+  it("migrates the version 1 format", () => {
+    const v1 = {
+      personalInfo: { name: "Old", title: "Dev" },
+      summary: "Hello",
+      experience: [
+        {
+          id: "1",
+          company: "Co",
+          position: "Eng",
+          startDate: "2020-01",
+          endDate: "",
+          current: true,
+          description: "Did things",
+        },
+      ],
+      education: [{ id: "2", school: "Uni", degree: "BSc", gpa: "4" }],
+      skills: [{ id: "3", category: "Langs", items: "Go, TS" }],
+    };
+    const parsed = parseResume(v1)!;
+    expect(parsed.version).toBe(2);
+    expect(parsed.personalInfo.name).toBe("Old");
+    expect(parsed.sections.map((s) => s.type)).toEqual([
+      "summary",
+      "experience",
+      "education",
+      "skills",
+    ]);
+    const [summary, experience, education, skills] = parsed.sections;
+    expect(summary).toMatchObject({ content: "Hello", title: "Professional Summary" });
+    expect((experience as ListSection).items[0]).toMatchObject({
+      id: "1",
+      company: "Co",
+      position: "Eng",
+      current: true,
+      location: "",
+    });
+    expect((education as ListSection).items[0]).toMatchObject({ school: "Uni", gpa: "4" });
+    expect((skills as ListSection).items[0]).toMatchObject({ category: "Langs", skills: "Go, TS" });
+  });
+});
+
+describe("section helpers", () => {
+  it("creates sections and blank items", () => {
+    expect(createSection("summary", "s")).toEqual({
+      id: "s",
+      type: "summary",
+      title: "Professional Summary",
+      hidden: false,
+      content: "",
+    });
+    expect(createItem("languages", "l")).toEqual({ id: "l", language: "", proficiency: "" });
+  });
+
+  it("treats entries with only whitespace or toggles as empty", () => {
+    expect(isItemEmpty(createItem("experience", "e"))).toBe(true);
+    expect(isItemEmpty({ ...createItem("experience", "e"), current: true, company: "  " })).toBe(
+      true
+    );
+    expect(isItemEmpty({ ...createItem("experience", "e"), company: "Acme" })).toBe(false);
+  });
+});

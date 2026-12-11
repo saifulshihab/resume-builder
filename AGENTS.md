@@ -5,3 +5,105 @@
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
 
 <!-- END:nextjs-agent-rules -->
+
+# Resume Builder — agent guide
+
+A client-side resume editor (Next.js 16 App Router, React 19, Tailwind CSS 4, Base UI, dnd-kit). There is no
+backend: the resume lives in `localStorage`, and "Download PDF" is the browser's print dialog.
+
+## Commands
+
+```bash
+npm run dev            # dev server on :3000
+npm run build          # production build (also type-checks)
+npm run lint           # ESLint
+npm test               # Vitest unit tests (lib/*.test.ts)
+npm run format         # Prettier (format:check in CI)
+```
+
+Before calling a change done, run `npx tsc --noEmit`, `npm run lint`, `npm test`, `npm run format:check`
+and `npm run build`. For UI or print changes, also look at the result in a real browser; for print changes,
+check the generated PDF (see "PDF output").
+
+## Where things live
+
+- `lib/sections.ts` — section types and their fields. **Single source of truth**: editor forms, blank
+  entries and stored-data validation are generated from it.
+- `lib/resume-reducer.ts` — state transitions, sample/empty resumes, `parseResume` (validation + migration).
+- `context/resume-context.tsx` — provider and `localStorage` persistence.
+- `components/resume-builder/` — builder UI (`editor/`, `preview/`, shell and header).
+- `components/resume-builder/preview/resume-document.tsx` — the printable resume.
+- `components/ui/` — the design system (see below).
+- `lib/site.ts` — site URL, name, SEO copy, author and repo links. `lib/faq.ts` — FAQ content.
+- `app/globals.css` — design tokens and print rules.
+
+## Conventions
+
+**UI components.** There is no shadcn. `components/ui/` holds our own components: native elements for simple
+controls (button, input, checkbox) and Base UI (`@base-ui/react`) for widgets that need focus management
+(dialog, menu, tooltip, collapsible). Reuse them; style links as buttons with `buttonClass()`.
+
+**Styling.** Use the semantic tokens from `globals.css` (`text-ink`, `text-muted`, `bg-canvas`, `border-line`,
+`bg-accent`, …), not raw colors. Exception: the resume paper uses fixed hex colors so print output is stable.
+Do not change Tailwind's default text-size scale; the printed resume depends on it.
+
+**Adding a section type.** Add the item type to `SectionItemMap` in `types/resume.ts`, its definition and
+fields to `SECTION_DEFS` in `lib/sections.ts`, an icon in `editor/section-icons.tsx`, and its rendering in
+`resume-document.tsx`. Add reducer/parse tests.
+
+**Reducer purity.** React may run reducers twice. Never generate ids or read time inside the reducer; the
+caller creates ids with `newId()` and passes them in the action payload.
+
+**Saved data is user data.** Resumes in `localStorage` must keep loading after every release. If the stored
+shape changes: bump `STORAGE_KEY`, read the old key, convert it in `parseResume`, and add a migration test
+(see the v1 → v2 migration). Never drop fields users may have filled in.
+
+**Drag and drop.** Use `SortableList` / `useSortableItem` / `DragHandle` from `editor/sortable.tsx`. Only the
+handle starts a drag; keep the "Move up/down" menu actions as the keyboard/non-drag alternative.
+
+## PDF output (print) — invariants
+
+These fixed real bugs; don't undo them.
+
+- `@page { margin: 0 }`. Browsers draw their own date/URL headers and footers inside the page margin; with no
+  margin they can't. Page margins come from padding on the paper, repeated on every page with
+  `box-decoration-break: clone`.
+- **Fonts must be static files** (`@fontsource/inter`, loaded with `next/font/local`). Chrome embeds variable
+  fonts as Type 3 glyphs, which viewers render with missing strokes and ATS parsers can't read. Check with
+  `pdffonts file.pdf`: expect `CID TrueType`, never `Type 3`.
+- Inter is loaded as two static subsets: basic Latin (`--font-inter`, preloaded) and extended Latin
+  (`--font-inter-ext`, ł ş č ő…, loaded only when needed via `unicode-range`). `--font-inter-ext` must come
+  **first** in `--font-sans` and keep `adjustFontFallback: false`; otherwise inter's Arial fallback renders
+  those letters (and Arial ends up in the PDF).
+- A section heading is one element (text + bottom border) and is wrapped with its first entry in a
+  `break-inside-avoid` block, so a heading is never stranded at the bottom of a page. Entries are
+  `break-inside-avoid`.
+- The preview scales the paper with CSS `zoom` and draws page-break guides with inline styles; print CSS
+  resets both with `!important`.
+
+To check a PDF: run `npm run build && npx next start`, print `/builder` with headless Chrome (puppeteer-core
+`page.pdf({ preferCSSPageSize: true, displayHeaderFooter: true })`), then inspect with `pdfinfo`, `pdffonts`
+and `pdftotext`.
+
+## SEO
+
+- Never hard-code the domain. Use `SITE_URL` (from `NEXT_PUBLIC_APP_URL`, else Vercel's production URL, else
+  localhost).
+- Next.js merges metadata shallowly: a page that sets `openGraph` must spread `BASE_OPEN_GRAPH`.
+- The landing page must have exactly one `<h1>` and no sample-resume text in its server HTML. The builder demo
+  is rendered client-only (`components/landing/builder-demo.tsx`) for that reason.
+- The visible FAQ and the `FAQPage` JSON-LD both come from `lib/faq.ts`; keep them in sync by editing only
+  that file.
+- `/builder` is `noindex` and must stay crawlable (not disallowed in `robots.txt`) so crawlers see that tag.
+
+## Next.js 16 notes seen in this repo
+
+- `error.tsx` receives `unstable_retry` (preferred over `reset`).
+- dnd-kit's `DndContext` needs a stable `id` (`useId()`) to avoid hydration mismatches.
+- Metadata files (`icon.svg`, `apple-icon.png`, `opengraph-image.tsx`, `manifest.ts`, `robots.ts`,
+  `sitemap.ts`) live in `app/`.
+
+## Environment
+
+See `.env.example`. `NEXT_PUBLIC_APP_URL` and `GOOGLE_SITE_VERIFICATION` are read at build time. Never commit
+`.env` files.
