@@ -9,6 +9,9 @@ function resolveSiteUrl(): string {
 
 export const SITE_URL = resolveSiteUrl();
 export const SITE_NAME = "Resume Builder";
+export const REPO_URL = "https://github.com/saifulshihab/resume-builder";
+export const AUTHOR_NAME = "Saiful Islam";
+export const AUTHOR_URL = "https://github.com/saifulshihab";
 export const SITE_TITLE = "Resume Builder — Build your resume in minutes";
 export const SITE_DESCRIPTION =
   "A free, professional resume editor with real-time preview and one-click PDF export. No signup required.";

@@ -6,6 +6,8 @@ const sizes = {
   sm: "h-8 gap-1.5 px-2.5 text-sm",
   md: "h-9 gap-2 px-3.5 text-sm",
   lg: "h-10 gap-2 px-4 text-sm",
+  /** Page-level calls to action, such as the landing page hero. */
+  xl: "h-11 gap-2 px-5 text-[15px]",
   icon: "size-9 justify-center",
   "icon-sm": "size-8 justify-center",
   "icon-xs": "size-7 justify-center rounded-sm",
