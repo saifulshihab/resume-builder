@@ -25,8 +25,9 @@ Effort in brackets: S = a day or less, M = a few days, L = a week or more (rough
   - Single-column so applicant tracking systems (ATS) can read them; keep the print rules in AGENTS.md.
 - [ ] **5. Style options** (M). Accent colour for the resume, font, spacing density, A4 or US Letter.
   - Fonts must be static (fixed-weight) files, never variable fonts, or the PDF breaks.
-- [ ] **6. Fit to one page** (M). Tighten spacing automatically and show the page count; builds on the
-      preview's existing page-break guides.
+- [ ] **6. Fit to one page** (M). Tighten spacing automatically to fit one page.
+  - Done already: the preview shows separate pages, breaks them like the PDF and shows the page count
+    (`lib/pagination.ts`). Fitting can reuse `paginate()` to test spacing settings.
 
 ## Help with content (all on the user's device)
 

@@ -144,6 +144,16 @@
 }
 
 /*
+ * The preview paginates on screen by pushing blocks down to the next sheet
+ * (see use-pagination.ts). Print paginates by itself, so this is screen-only.
+ */
+@media screen {
+  [data-push] {
+    padding-top: var(--push);
+  }
+}
+
+/*
  * Printing ("Download PDF"): the builder hides its chrome with `print:hidden`
  * and lets the resume flow in normal document order, so long resumes continue
  * onto further pages.
@@ -166,10 +176,9 @@
     background: white !important;
   }
 
-  /* The preview scales the paper to fit its pane and draws page-break
-     guides (both inline styles); print at real size, without guides. */
+  /* The preview scales the paper to fit its pane (an inline style); print at
+     real size. Its sheets and page-break pushes are screen-only classes. */
   [data-resume-paper] {
     zoom: 1 !important;
-    background-image: none !important;
   }
 }

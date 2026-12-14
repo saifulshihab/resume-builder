@@ -3,18 +3,19 @@
 import { useEffect, useRef, useState } from "react";
 import { useResume } from "@/context/resume-context";
 import { ResumeDocument } from "./resume-document";
-
-/** 210mm in CSS pixels (96 per inch). */
-const PAPER_WIDTH_PX = (210 / 25.4) * 96;
+import { PAPER_WIDTH_PX, usePagination } from "./use-pagination";
 
 /**
  * The live preview: the real A4 page, scaled down to fit the pane so line
- * wrapping matches the PDF on every screen size.
+ * wrapping matches the PDF on every screen size, and split into the same
+ * pages as the PDF.
  */
 export function PreviewPane() {
   const { resume } = useResume();
   const deskRef = useRef<HTMLDivElement>(null);
+  const paperRef = useRef<HTMLElement>(null);
   const [zoom, setZoom] = useState(1);
+  const pages = usePagination(paperRef);
 
   useEffect(() => {
     const desk = deskRef.current;
@@ -33,14 +34,13 @@ export function PreviewPane() {
         <span>
           A4 · <span className="tabular-nums">{Math.round(zoom * 100)}%</span>
         </span>
-        <span className="flex items-center gap-1.5">
-          <span className="bg-accent-line h-[1.5px] w-4" aria-hidden />
-          Page break
+        <span className="tabular-nums">
+          {pages} {pages === 1 ? "page" : "pages"}
         </span>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto print:overflow-visible">
         <div ref={deskRef} className="flex justify-center p-3 sm:p-6 print:block print:p-0">
-          <ResumeDocument resume={resume} zoom={zoom} />
+          <ResumeDocument ref={paperRef} resume={resume} zoom={zoom} pages={pages} />
         </div>
       </div>
     </div>

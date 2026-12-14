@@ -81,8 +81,13 @@ These fixed real bugs; don't undo them.
 - A section heading is one element (text + bottom border) and is wrapped with its first entry in a
   `break-inside-avoid` block, so a heading is never stranded at the bottom of a page. Entries are
   `break-inside-avoid`.
-- The preview scales the paper with CSS `zoom` and draws page-break guides with inline styles; print CSS
-  resets both with `!important`.
+- The preview scales the paper with CSS `zoom` (an inline style; print CSS resets it with `!important`).
+- The preview shows separate A4 sheets and breaks pages like print does (`lib/pagination.ts`,
+  `preview/use-pagination.ts`): it measures each `data-keep` block and pushes one that would cross a page
+  edge to the next sheet, via `data-push` + `--push` (top padding, screen-only CSS). A block taller than a
+  page starts on a fresh page and splits between its rows, as Chrome does. Print ignores all of this, so
+  any new unbreakable block must get both `break-inside-avoid` and `data-keep`. If you change page geometry
+  or break rules, compare the preview's page breaks with a real PDF (page count, first entry on each page).
 
 To check a PDF: run `npm run build && npx next start`, print `/builder` with headless Chrome (puppeteer-core
 `page.pdf({ preferCSSPageSize: true, displayHeaderFooter: true })`), then inspect with `pdfinfo`, `pdffonts`
@@ -105,6 +110,10 @@ and `pdftotext`.
 - dnd-kit's `DndContext` needs a stable `id` (`useId()`) to avoid hydration mismatches.
 - Metadata files (`icon.svg`, `apple-icon.png`, `opengraph-image.tsx`, `manifest.ts`, `robots.ts`,
   `sitemap.ts`) live in `app/`.
+- The dev server (Turbopack + Tailwind) can keep serving old CSS after `app/globals.css` is saved in place
+  (truncate, then write), and caches that result in `.next/dev` across restarts. Saving by writing a temp
+  file and renaming it over the original is picked up. If CSS changes don't show: stop the dev server,
+  `rm -rf .next/dev`, start it again.
 
 ## Environment
 

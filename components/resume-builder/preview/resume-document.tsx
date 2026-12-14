@@ -1,7 +1,7 @@
 "use client";
 
 import { Globe, GithubIcon, LinkedinIcon, Mail, MapPin, Phone } from "lucide-react";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import {
   formatDate,
   formatDateRange,
@@ -9,47 +9,52 @@ import {
   toHref,
   toTelHref,
 } from "@/lib/resume-format";
+import { A4_GEOMETRY } from "@/lib/pagination";
 import { isItemEmpty } from "@/lib/sections";
 import type { ListSection, PersonalInfo, ResumeData, ResumeSection } from "@/types/resume";
 
-/*
- * Page geometry, shared by screen and print. The paper is A4 wide with 16mm
- * side and 14mm top/bottom padding; in print the padding repeats on every
- * page (box-decoration-clone), so each page holds 297 − 2×14 = 269mm.
- */
-const PAGE_CONTENT_MM = 269;
-const PAGE_PADDING_Y_MM = 14;
-
 /**
- * Screen-only guides: a thin line where each printed page ends. The top layer
- * is a white band that hides the pattern's first repeat at the top padding.
- * Entries never split across pages, so a break can land a little earlier.
- * The line is 1.5px divided by the zoom, so it stays visible when the paper
- * is scaled down (e.g. 46% on a phone).
+ * The printable resume. The paper is A4 wide with 16mm side and 14mm
+ * top/bottom padding; in print the padding repeats on every page
+ * (box-decoration-clone).
+ *
+ * On screen the text flows in one column over `pages` separate A4 sheets:
+ * the preview works out the page breaks (see usePagination) and pushes blocks
+ * down past each gap. `zoom` scales it on screen; print always uses 1, draws
+ * no sheets and ignores the pushes.
  */
-const PAGE_GUIDES: CSSProperties = {
-  backgroundImage: `linear-gradient(#fff, #fff), linear-gradient(to bottom, var(--color-accent-line) 0 var(--guide), transparent var(--guide))`,
-  backgroundSize: `100% ${PAGE_PADDING_Y_MM + 6}mm, 100% ${PAGE_CONTENT_MM}mm`,
-  backgroundRepeat: "no-repeat, repeat-y",
-  backgroundPosition: `0 0, 0 ${PAGE_PADDING_Y_MM}mm`,
-};
-
-/** The printable resume. `zoom` scales it on screen; print always uses 1. */
-export function ResumeDocument({ resume, zoom = 1 }: { resume: ResumeData; zoom?: number }) {
+export function ResumeDocument({
+  resume,
+  zoom = 1,
+  pages = 1,
+  ref,
+}: {
+  resume: ResumeData;
+  zoom?: number;
+  pages?: number;
+  ref?: Ref<HTMLElement>;
+}) {
   const { personalInfo, sections } = resume;
   const visible = sections.filter((s) => !s.hidden && hasContent(s));
   const isEmpty = !personalInfo.name.trim() && visible.length === 0;
+  const { pageHeight, gap } = A4_GEOMETRY;
 
   return (
     <article
+      ref={ref}
       data-resume-paper
-      style={{
-        zoom,
-        ...PAGE_GUIDES,
-        ["--guide" as string]: `${1.5 / zoom}px`,
-      }}
-      className="shadow-paper min-h-[297mm] w-[210mm] shrink-0 bg-white px-[16mm] py-[14mm] text-[#333] print:min-h-0 print:w-full print:box-decoration-clone print:shadow-none"
+      style={{ zoom, ["--paper-h" as string]: `${pages * pageHeight + (pages - 1) * gap}px` }}
+      className="relative isolate min-h-(--paper-h) w-[210mm] shrink-0 px-[16mm] py-[14mm] text-[#333] print:min-h-0 print:w-full print:bg-white print:box-decoration-clone"
     >
+      <div data-sheets aria-hidden className="absolute inset-0 -z-10 print:hidden">
+        {Array.from({ length: pages }, (_, i) => (
+          <div
+            key={i}
+            className="shadow-paper absolute inset-x-0 bg-white"
+            style={{ top: i * (pageHeight + gap), height: pageHeight }}
+          />
+        ))}
+      </div>
       <Header info={personalInfo} />
       {visible.map((section) => (
         <ResumeSectionBlock key={section.id} section={section} />
@@ -119,18 +124,21 @@ function ResumeLink({ href, children }: { href: string; children: ReactNode }) {
  * The heading and the first block are wrapped in one unbreakable unit, so a
  * heading is never left alone at the bottom of a page. Later blocks can
  * start a new page, but never split.
+ *
+ * Unbreakable blocks carry `data-keep`; the preview pushes them down to the
+ * next sheet on screen (see usePagination).
  */
 function ResumeSectionBlock({ section }: { section: ResumeSection }) {
   const [first, ...rest] = sectionBlocks(section);
   if (!first) return null;
   return (
     <section className="mb-5 last:mb-0">
-      <div className="break-inside-avoid">
+      <div data-keep className="break-inside-avoid">
         <SectionHeading>{section.title}</SectionHeading>
         {first}
       </div>
       {rest.map((block, i) => (
-        <div key={i} className="mt-4 break-inside-avoid">
+        <div key={i} data-keep className="mt-4 break-inside-avoid">
           {block}
         </div>
       ))}
