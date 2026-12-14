@@ -7,7 +7,7 @@ import dynamic from "next/dynamic";
  *
  * It renders only in the browser (ssr: false), for two reasons:
  * - SEO: the server HTML would otherwise contain the sample resume (a second
- *   <h1>, "Alex Johnson", fake job history) as if it were the page's content.
+ *   <h1>, "Jane Doe", fake job history) as if it were the page's content.
  * - Speed: the builder's code (drag and drop, menus, dialogs) loads as a
  *   separate chunk after the page is interactive, instead of up front.
  */

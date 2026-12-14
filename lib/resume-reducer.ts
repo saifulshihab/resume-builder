@@ -30,14 +30,14 @@ export function createSection(type: SectionType, id: string): ResumeSection {
 export const SAMPLE_RESUME: ResumeData = {
   version: 2,
   personalInfo: {
-    name: "Alex Johnson",
+    name: "Jane Doe",
     title: "Senior Software Engineer",
-    email: "alex.johnson@email.com",
-    phone: "+1 (555) 123-4567",
+    email: "jane.doe@example.com",
+    phone: "+1 (415) 555-0142",
     location: "San Francisco, CA",
-    website: "alexjohnson.dev",
-    linkedin: "linkedin.com/in/alexjohnson",
-    github: "github.com/alexjohnson",
+    website: "janedoe.example.com",
+    linkedin: "linkedin.com/in/janedoe-example",
+    github: "github.com/janedoe-example",
   },
   sections: [
     {
@@ -108,9 +108,9 @@ export const SAMPLE_RESUME: ResumeData = {
       items: [
         {
           id: "sample-project-1",
-          name: "OpenMetrics Dashboard",
+          name: "Pulseboard",
           role: "Creator & maintainer",
-          url: "github.com/alexjohnson/openmetrics",
+          url: "github.com/janedoe-example/pulseboard",
           startDate: "2022-01",
           endDate: "2024-12",
           description:
@@ -118,9 +118,9 @@ export const SAMPLE_RESUME: ResumeData = {
         },
         {
           id: "sample-project-2",
-          name: "TinyQueue",
+          name: "Jobline",
           role: "Author",
-          url: "github.com/alexjohnson/tinyqueue",
+          url: "github.com/janedoe-example/jobline",
           startDate: "2020-04",
           endDate: "2021-01",
           description:
@@ -130,7 +130,7 @@ export const SAMPLE_RESUME: ResumeData = {
           id: "sample-project-3",
           name: "Accessible UI Kit",
           role: "Co-author",
-          url: "alexjohnson.dev/ui-kit",
+          url: "janedoe.example.com/ui-kit",
           startDate: "2019-02",
           endDate: "2019-08",
           description:
@@ -248,7 +248,7 @@ export const SAMPLE_RESUME: ResumeData = {
         {
           id: "sample-custom-1-2",
           title: "Volunteer Mentor",
-          subtitle: "Code Club SF",
+          subtitle: "Bay Area Youth Coding Program",
           location: "San Francisco, CA",
           startDate: "2020-01",
           endDate: "2023-12",

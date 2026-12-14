@@ -14,7 +14,7 @@ const FIELDS: {
   full?: boolean;
   type?: string;
 }[] = [
-  { key: "name", label: "Full name", placeholder: "Alex Johnson", full: true },
+  { key: "name", label: "Full name", placeholder: "Jane Doe", full: true },
   {
     key: "title",
     label: "Professional title",
