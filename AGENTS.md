@@ -35,6 +35,9 @@ check the generated PDF (see "PDF output").
 - `components/resume-builder/preview/resume-document.tsx` — the printable resume.
 - `components/ui/` — the design system (see below).
 - `lib/site.ts` — site URL, name, SEO copy, author and repo links. `lib/faq.ts` — FAQ content.
+- `docs/ideas.md` — the feature backlog: numbered checklist items, each with an effort guess and the
+  constraints to respect. The maintainer decides on them one at a time; don't start an unticked idea unless
+  asked. When one ships, tick it; when it's dropped or postponed, add a note under it.
 - `app/globals.css` — design tokens and print rules.
 
 ## Conventions
