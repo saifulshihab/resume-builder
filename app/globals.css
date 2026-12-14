@@ -39,13 +39,13 @@
   --color-line-strong: #d6d3d1;
   --color-line-soft: #f0efed;
 
-  /* Accent (teal). accent passes 4.5:1 as text on white and behind white text. */
-  --color-accent: #0f766e;
-  --color-accent-strong: #115e59;
-  --color-accent-ink: #134e4a;
-  --color-accent-soft: #ccfbf1;
-  --color-accent-tint: #f0fdfa;
-  --color-accent-line: #5eead4;
+  /* Accent (near-black). accent passes 4.5:1 as text on white and behind white text. */
+  --color-accent: #1c1917;
+  --color-accent-strong: #0c0a09;
+  --color-accent-ink: #1c1917;
+  --color-accent-soft: #e7e5e4;
+  --color-accent-tint: #f5f5f4;
+  --color-accent-line: #a8a29e;
 
   /* Danger */
   --color-danger: #b91c1c;

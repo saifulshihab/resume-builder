@@ -36,7 +36,7 @@ export const SITE_KEYWORDS = [
 ];
 
 /** Brand accent (--color-accent), used for the browser UI and app icons. */
-export const THEME_COLOR = "#0f766e";
+export const THEME_COLOR = "#1c1917";
 
 /**
  * Next.js merges metadata shallowly: a page that sets `openGraph` replaces the
