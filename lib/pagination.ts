@@ -1,7 +1,7 @@
 /*
  * Screen pagination for the resume preview.
  *
- * Printing splits the resume into A4 pages, and blocks marked
+ * Printing splits the resume into pages (A4 or US Letter), and blocks marked
  * `break-inside-avoid` (entries, and each heading with its first entry) move
  * whole to the next page instead of splitting. Browsers only paginate when
  * printing, so the preview reproduces that: it measures those blocks in one
@@ -22,12 +22,15 @@ export interface PageGeometry {
   gap: number;
 }
 
-/** A4, 14mm top/bottom padding on every page, 6mm between sheets on screen. */
-export const A4_GEOMETRY: PageGeometry = {
-  pageHeight: 297 * PX_PER_MM,
-  padding: 14 * PX_PER_MM,
-  gap: 6 * PX_PER_MM,
-};
+/** A sheet of `heightMm`, 14mm top/bottom padding on every page, 6mm between sheets on screen. */
+export function pageGeometry(heightMm: number): PageGeometry {
+  return { pageHeight: heightMm * PX_PER_MM, padding: 14 * PX_PER_MM, gap: 6 * PX_PER_MM };
+}
+
+export const A4_GEOMETRY: PageGeometry = pageGeometry(297);
+
+/** Millimetres to CSS pixels (96 per inch). */
+export const mmToPx = (mm: number) => mm * PX_PER_MM;
 
 /** A vertical extent, measured from the top of the paper. */
 export interface Box {

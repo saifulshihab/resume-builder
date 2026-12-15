@@ -3,11 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import { useResume } from "@/context/resume-context";
 import { ResumeDocument } from "./resume-document";
+import { StyleMenu } from "./style-menu";
 import { TemplateMenu } from "./template-menu";
-import { PAPER_WIDTH_PX, usePagination } from "./use-pagination";
+import { mmToPx } from "@/lib/pagination";
+import { paperOf } from "@/lib/styles";
+import { usePagination } from "./use-pagination";
 
 /**
- * The live preview: the real A4 page, scaled down to fit the pane so line
+ * The live preview: the real page (A4 or US Letter), scaled down to fit the pane so line
  * wrapping matches the PDF on every screen size, and split into the same
  * pages as the PDF.
  */
@@ -15,15 +18,18 @@ export function PreviewPane() {
   const { resume } = useResume();
   const deskRef = useRef<HTMLDivElement>(null);
   const paperRef = useRef<HTMLElement>(null);
-  const [zoom, setZoom] = useState(1);
-  const pages = usePagination(paperRef);
+  // Room for the paper, measured from the desk.
+  const [room, setRoom] = useState<number | null>(null);
+  const paper = paperOf(resume.style);
+  const pages = usePagination(paperRef, paper);
+  const zoom = room === null ? 1 : Math.min(1, room / mmToPx(paper.widthMm));
 
   useEffect(() => {
     const desk = deskRef.current;
     if (!desk) return;
     const observer = new ResizeObserver(([entry]) => {
       // contentRect excludes the desk's padding: the room left for the paper.
-      setZoom(Math.min(1, entry.contentRect.width / PAPER_WIDTH_PX));
+      setRoom(entry.contentRect.width);
     });
     observer.observe(desk);
     return () => observer.disconnect();
@@ -34,11 +40,12 @@ export function PreviewPane() {
       <div className="text-muted flex shrink-0 items-center justify-between gap-3 px-4 pt-3 text-xs print:hidden">
         <div className="flex min-w-0 items-center gap-2">
           <TemplateMenu />
+          <StyleMenu />
           <span className="text-line-strong" aria-hidden>
             |
           </span>
           <span>
-            A4 · <span className="tabular-nums">{Math.round(zoom * 100)}%</span>
+            {paper.label} · <span className="tabular-nums">{Math.round(zoom * 100)}%</span>
           </span>
         </div>
         <span className="tabular-nums">

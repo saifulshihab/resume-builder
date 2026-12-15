@@ -1,10 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useState, type RefObject } from "react";
-import { A4_GEOMETRY, paginate, type PageGeometry } from "@/lib/pagination";
-
-/** 210mm in CSS pixels (96 per inch). */
-export const PAPER_WIDTH_PX = (210 / 25.4) * 96;
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type RefObject } from "react";
+import { mmToPx, pageGeometry, paginate } from "@/lib/pagination";
 
 /**
  * Splits the on-screen resume into pages the way printing would, and returns
@@ -20,9 +17,11 @@ export const PAPER_WIDTH_PX = (210 / 25.4) * 96;
  */
 export function usePagination(
   paperRef: RefObject<HTMLElement | null>,
-  geometry: PageGeometry = A4_GEOMETRY
+  { widthMm, heightMm }: { widthMm: number; heightMm: number }
 ): number {
   const [pages, setPages] = useState(1);
+  const geometry = useMemo(() => pageGeometry(heightMm), [heightMm]);
+  const paperWidth = mmToPx(widthMm);
 
   const update = useCallback(() => {
     const paper = paperRef.current;
@@ -34,9 +33,9 @@ export function usePagination(
     const blocks = Array.from(paper.querySelectorAll<HTMLElement>("[data-keep]"));
 
     // Measure in unscaled paper pixels: the preview scales the paper with CSS
-    // zoom, and the paper is always 210mm wide.
+    // zoom, and the paper's real width is known.
     const paperRect = paper.getBoundingClientRect();
-    const scale = paperRect.width / PAPER_WIDTH_PX;
+    const scale = paperRect.width / paperWidth;
     if (!scale) return;
     const toPaper = (y: number) => (y - paperRect.top) / scale;
 
@@ -67,7 +66,7 @@ export function usePagination(
       amounts.forEach((amount, j) => push(rows[i][j], amount))
     );
     setPages(result.pages);
-  }, [paperRef, geometry]);
+  }, [paperRef, geometry, paperWidth]);
 
   // No dependency list on purpose: every render may have moved content.
   useLayoutEffect(update);

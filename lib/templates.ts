@@ -5,10 +5,31 @@ import type { TemplateId } from "@/types/resume";
  * tracking systems can read them; they differ only in typography and spacing.
  * Their styles are in `preview/resume-document.tsx`.
  */
-export const TEMPLATES: { id: TemplateId; label: string; description: string }[] = [
-  { id: "classic", label: "Classic", description: "Centered header, ruled section headings" },
-  { id: "compact", label: "Compact", description: "Tighter spacing to fit more on a page" },
-  { id: "modern", label: "Modern", description: "Left-aligned, with a navy accent" },
+export const TEMPLATES: {
+  id: TemplateId;
+  label: string;
+  description: string;
+  /** Colour of its name and headings when no accent is chosen (shown in the style options). */
+  accent: string;
+}[] = [
+  {
+    id: "classic",
+    label: "Classic",
+    description: "Centered header, ruled section headings",
+    accent: "#333333",
+  },
+  {
+    id: "compact",
+    label: "Compact",
+    description: "Tighter spacing to fit more on a page",
+    accent: "#222222",
+  },
+  {
+    id: "modern",
+    label: "Modern",
+    description: "Left-aligned, with a navy accent",
+    accent: "#1f4e79",
+  },
 ];
 
 export const DEFAULT_TEMPLATE: TemplateId = "classic";

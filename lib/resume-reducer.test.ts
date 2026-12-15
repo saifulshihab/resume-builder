@@ -161,6 +161,18 @@ describe("whole-resume actions", () => {
     expect(run(SAMPLE_RESUME, { type: "LOAD", payload: loaded })).toBe(loaded);
   });
 
+  it("sets style options, and keeps them when clearing or loading the sample", () => {
+    const styled = run(
+      SAMPLE_RESUME,
+      { type: "SET_STYLE", payload: { accent: "teal" } },
+      { type: "SET_STYLE", payload: { paper: "letter" } }
+    );
+    expect(styled.style).toEqual({ ...SAMPLE_RESUME.style, accent: "teal", paper: "letter" });
+    expect(styled.sections).toBe(SAMPLE_RESUME.sections);
+    expect(run(styled, { type: "CLEAR_ALL" }).style).toBe(styled.style);
+    expect(run(styled, { type: "RESET_TO_SAMPLE" }).style).toBe(styled.style);
+  });
+
   it("sets the template, and keeps it when clearing or loading the sample", () => {
     const modern = run(SAMPLE_RESUME, { type: "SET_TEMPLATE", payload: "modern" });
     expect(modern.template).toBe("modern");
@@ -216,6 +228,15 @@ describe("parseResume", () => {
     expect(parseResume(saved)!.template).toBe("classic");
     expect(parseResume({ ...saved, template: "compact" })!.template).toBe("compact");
     expect(parseResume({ ...saved, template: "fancy" })!.template).toBe("classic");
+  });
+
+  it("reads style options, defaulting them for data saved before they existed", () => {
+    const saved = { personalInfo: {}, sections: [] };
+    expect(parseResume(saved)!.style).toEqual(SAMPLE_RESUME.style);
+    expect(parseResume({ ...saved, style: { font: "source-serif" } })!.style).toEqual({
+      ...SAMPLE_RESUME.style,
+      font: "source-serif",
+    });
   });
 
   it("replaces missing and repeated ids", () => {

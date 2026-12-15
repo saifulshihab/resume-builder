@@ -110,9 +110,20 @@ export type SectionType = ResumeSection["type"];
 /** The resume's look; see `lib/templates.ts`. */
 export type TemplateId = "classic" | "compact" | "modern";
 
+/** Style options on top of the template; see `lib/styles.ts`. */
+export interface ResumeStyle {
+  /** "default" keeps the template's own colours. */
+  accent: "default" | "navy" | "teal" | "forest" | "burgundy" | "plum" | "graphite";
+  font: "inter" | "roboto" | "open-sans" | "plex-sans" | "carlito" | "source-serif";
+  /** Scales the space between sections and entries. */
+  spacing: "tight" | "normal" | "relaxed";
+  paper: "a4" | "letter";
+}
+
 export interface ResumeData {
   version: 2;
   template: TemplateId;
+  style: ResumeStyle;
   personalInfo: PersonalInfo;
   /** Rendered in this order. */
   sections: ResumeSection[];

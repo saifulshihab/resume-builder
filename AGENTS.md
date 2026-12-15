@@ -80,13 +80,19 @@ These fixed real bugs; don't undo them.
 - `@page { margin: 0 }`. Browsers draw their own date/URL headers and footers inside the page margin; with no
   margin they can't. Page margins come from padding on the paper, repeated on every page with
   `box-decoration-break: clone`.
-- **Fonts must be static files** (`@fontsource/inter`, loaded with `next/font/local`). Chrome embeds variable
+- **Fonts must be static files** (`@fontsource/*`, never `@fontsource-variable/*`, loaded with `next/font/local`
+  in `app/fonts.ts`). Chrome embeds variable
   fonts as Type 3 glyphs, which viewers render with missing strokes and ATS parsers can't read. Check with
   `pdffonts file.pdf`: expect `CID TrueType`, never `Type 3`.
 - Inter is loaded as two static subsets: basic Latin (`--font-inter`, preloaded) and extended Latin
   (`--font-inter-ext`, ł ş č ő…, loaded only when needed via `unicode-range`). `--font-inter-ext` must come
   **first** in `--font-sans` and keep `adjustFontFallback: false`; otherwise inter's Arial fallback renders
-  those letters (and Arial ends up in the PDF).
+  those letters (and Arial ends up in the PDF). The optional resume fonts (`FONTS` in `lib/styles.ts`) follow
+  the same pattern, aren't preloaded, and are listed ext-first in their stacks in `lib/styles.ts`.
+- Style options reach the templates as CSS variables on the paper (`--accent`, `--space`, `--gap-*`) with
+  fallbacks equal to each template's own values, so the defaults print exactly as the template was designed.
+- Paper size: `globals.css` sets `@page { size: A4 }`; for US Letter the paper renders its own later
+  `@page` rule. The paper's width and the pagination geometry come from the same `PAPERS` entry.
 - A section heading is one element (text + bottom border) and is wrapped with its first entry in a
   `break-inside-avoid` block, so a heading is never stranded at the bottom of a page. Entries are
   `break-inside-avoid`.
@@ -94,7 +100,7 @@ These fixed real bugs; don't undo them.
   same `data-keep` blocks, and rows built from `h2`, `p`, `li` and `.flex` (pagination splits an over-tall
   block between those). After changing a template, print each one and compare with the preview.
 - The preview scales the paper with CSS `zoom` (an inline style; print CSS resets it with `!important`).
-- The preview shows separate A4 sheets and breaks pages like print does (`lib/pagination.ts`,
+- The preview shows separate sheets and breaks pages like print does (`lib/pagination.ts`,
   `preview/use-pagination.ts`): it measures each `data-keep` block and pushes one that would cross a page
   edge to the next sheet, via `data-push` + `--push` (top padding, screen-only CSS). A block taller than a
   page starts on a fresh page and splits between its rows, as Chrome does. Print ignores all of this, so

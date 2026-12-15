@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { paginate, type PageGeometry } from "./pagination";
+import { A4_GEOMETRY, pageGeometry, paginate, type PageGeometry } from "./pagination";
 
 // Content area: 10–90 on page 1, 130–210 on page 2, 250–330 on page 3.
 const G: PageGeometry = { pageHeight: 100, padding: 10, gap: 20 };
@@ -93,5 +93,14 @@ describe("paginate", () => {
   it("counts the pages content reaches, including content outside unbreakable blocks", () => {
     expect(paginate([], 200, G).pages).toBe(2);
     expect(paginate([], 250, G).pages).toBe(3);
+  });
+});
+
+describe("pageGeometry", () => {
+  it("sizes sheets in CSS pixels at 96 per inch", () => {
+    expect(A4_GEOMETRY.pageHeight).toBeCloseTo(1122.52, 1);
+    // US Letter is 11 inches tall.
+    expect(pageGeometry(279.4).pageHeight).toBeCloseTo(1056, 6);
+    expect(pageGeometry(279.4).padding).toBe(A4_GEOMETRY.padding);
   });
 });

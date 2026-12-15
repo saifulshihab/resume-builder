@@ -25,7 +25,7 @@ export const FAQS: { question: string; answer: string }[] = [
   {
     question: "How do I download my resume as a PDF?",
     answer:
-      "Click “Download PDF” and choose “Save as PDF” in the print dialog. The PDF contains real, selectable text on A4 pages.",
+      "Click “Download PDF” and choose “Save as PDF” in the print dialog. The PDF contains real, selectable text on A4 or US Letter pages (choose in Style).",
   },
   {
     question: "Will my resume pass applicant tracking systems (ATS)?",

@@ -1,7 +1,7 @@
 "use client";
 
 import { Globe, GithubIcon, LinkedinIcon, Mail, MapPin, Phone } from "lucide-react";
-import type { ReactNode, Ref } from "react";
+import type { CSSProperties, ReactNode, Ref } from "react";
 import {
   formatDate,
   formatDateRange,
@@ -9,7 +9,8 @@ import {
   toHref,
   toTelHref,
 } from "@/lib/resume-format";
-import { A4_GEOMETRY } from "@/lib/pagination";
+import { pageGeometry } from "@/lib/pagination";
+import { accentOf, fontOf, paperOf, spacingOf } from "@/lib/styles";
 import { isItemEmpty } from "@/lib/sections";
 import { cn } from "@/lib/utils";
 import type {
@@ -21,11 +22,15 @@ import type {
 } from "@/types/resume";
 
 /**
- * The printable resume. The paper is A4 wide with 16mm side and 14mm
- * top/bottom padding; in print the padding repeats on every page
- * (box-decoration-clone).
+ * The printable resume. The paper is as wide as the chosen sheet (A4 or US
+ * Letter) with 16mm side and 14mm top/bottom padding; in print the padding
+ * repeats on every page (box-decoration-clone).
  *
- * On screen the text flows in one column over `pages` separate A4 sheets:
+ * Style options reach the templates as CSS variables on the paper: `--accent`
+ * (unset keeps each template's own colours), `--space` (scales the gaps) and
+ * the font stack.
+ *
+ * On screen the text flows in one column over `pages` separate sheets:
  * the preview works out the page breaks (see usePagination) and pushes blocks
  * down past each gap. `zoom` scales it on screen; print always uses 1, draws
  * no sheets and ignores the pushes.
@@ -45,15 +50,34 @@ export function ResumeDocument({
   const look = LOOKS[resume.template] ?? LOOKS.classic;
   const visible = sections.filter((s) => !s.hidden && hasContent(s));
   const isEmpty = !personalInfo.name.trim() && visible.length === 0;
-  const { pageHeight, gap } = A4_GEOMETRY;
+  const paper = paperOf(resume.style);
+  const accent = accentOf(resume.style).hex;
+  const font = fontOf(resume.style).stack;
+  const { pageHeight, gap } = pageGeometry(paper.heightMm);
+  const vars: Record<string, string | number> = {
+    "--paper-w": `${paper.widthMm}mm`,
+    "--paper-h": `${pages * pageHeight + (pages - 1) * gap}px`,
+    "--space": spacingOf(resume.style).scale,
+    "--gap-header": `${look.gaps.header}rem`,
+    "--gap-section": `${look.gaps.section}rem`,
+    "--gap-block": `${look.gaps.block}rem`,
+    "--gap-heading": `${look.gaps.heading}rem`,
+    ...(accent && {
+      "--accent": accent,
+      "--accent-tint": `color-mix(in srgb, ${accent} 20%, white)`,
+    }),
+  };
 
   return (
     <article
       ref={ref}
       data-resume-paper
-      style={{ zoom, ["--paper-h" as string]: `${pages * pageHeight + (pages - 1) * gap}px` }}
-      className="relative isolate min-h-(--paper-h) w-[210mm] shrink-0 px-[16mm] py-[14mm] text-[#333] print:min-h-0 print:w-full print:bg-white print:box-decoration-clone"
+      data-paper={paper.id}
+      style={{ zoom, ...(font && { fontFamily: font }), ...(vars as CSSProperties) }}
+      className="relative isolate min-h-(--paper-h) w-(--paper-w) shrink-0 px-[16mm] py-[14mm] text-[#333] print:min-h-0 print:w-full print:bg-white print:box-decoration-clone"
     >
+      {/* globals.css sets A4; a later @page rule wins. */}
+      {paper.id !== "a4" && <style>{`@page { size: ${paper.css}; margin: 0; }`}</style>}
       <div data-sheets aria-hidden className="absolute inset-0 -z-10 print:hidden">
         {Array.from({ length: pages }, (_, i) => (
           <div
@@ -96,10 +120,11 @@ interface Look {
     /** An icon before each contact. */
     icons: boolean;
   };
-  /** Space below each section. */
-  section: string;
-  /** Space between a section's entries. */
-  blockGap: string;
+  /**
+   * Vertical gaps in rem, multiplied by the spacing option: below the header,
+   * below each section, between entries, and below a heading.
+   */
+  gaps: { header: number; section: number; block: number; heading: number };
   heading: string;
   summary: string;
   entry: {
@@ -119,21 +144,20 @@ interface Look {
   languages: { root: string; name: string; level: string };
 }
 
-const MODERN_ACCENT = "text-[#1f4e79]";
+const MODERN_ACCENT = "text-[color:var(--accent,#1f4e79)]";
 
 const LOOKS: Record<TemplateId, Look> = {
   classic: {
     header: {
-      root: "mb-6 text-center",
-      name: "mb-1 text-3xl font-bold tracking-wide text-[#111]",
+      root: "text-center",
+      name: "mb-1 text-3xl font-bold tracking-wide text-[color:var(--accent,#111)]",
       title: "mb-3 text-base font-medium tracking-wide text-[#555]",
       contacts: "justify-center gap-x-4 gap-y-1 text-xs text-[#444]",
       icons: true,
     },
-    section: "mb-5",
-    blockGap: "mt-4",
+    gaps: { header: 1.5, section: 1.25, block: 1, heading: 0.5 },
     heading:
-      "mb-2 border-b border-[#bbb] pb-1 text-xs font-bold tracking-[0.12em] text-[#333] uppercase",
+      "border-b border-[#bbb] pb-1 text-xs font-bold tracking-[0.12em] text-[color:var(--accent,#333)] uppercase",
     summary: "text-sm leading-relaxed",
     entry: {
       inline: false,
@@ -152,17 +176,16 @@ const LOOKS: Record<TemplateId, Look> = {
   },
   compact: {
     header: {
-      root: "mb-4",
-      name: "text-2xl font-bold text-[#111]",
+      root: "",
+      name: "text-2xl font-bold text-[color:var(--accent,#111)]",
       title: "mb-1 text-sm font-medium text-[#555]",
       // No separators: a "·" would start the second line when contacts wrap.
       contacts: "gap-x-3.5 gap-y-0.5 text-xs text-[#444]",
       icons: false,
     },
-    section: "mb-3.5",
-    blockGap: "mt-2",
+    gaps: { header: 1, section: 0.875, block: 0.5, heading: 0.375 },
     heading:
-      "mb-1.5 border-b border-[#ccc] pb-0.5 text-xs font-bold tracking-wider text-[#222] uppercase",
+      "border-b border-[#ccc] pb-0.5 text-xs font-bold tracking-wider text-[color:var(--accent,#222)] uppercase",
     summary: "text-xs leading-normal",
     entry: {
       inline: true,
@@ -181,15 +204,15 @@ const LOOKS: Record<TemplateId, Look> = {
   },
   modern: {
     header: {
-      root: "mb-6 border-b-2 border-[#1f4e79] pb-4",
+      root: "border-b-2 border-[color:var(--accent,#1f4e79)] pb-4",
       name: `text-4xl font-bold tracking-tight ${MODERN_ACCENT}`,
       title: "mt-1 mb-3 text-base text-[#444]",
-      contacts: "gap-x-4 gap-y-1 text-xs text-[#444] [&_svg]:text-[#1f4e79]",
+      // Written out in full: Tailwind only generates classes it finds as literal text.
+      contacts: "gap-x-4 gap-y-1 text-xs text-[#444] [&_svg]:text-[color:var(--accent,#1f4e79)]",
       icons: true,
     },
-    section: "mb-5",
-    blockGap: "mt-3.5",
-    heading: `mb-2 border-b border-[#d3dde8] pb-1 text-base font-semibold ${MODERN_ACCENT}`,
+    gaps: { header: 1.5, section: 1.25, block: 0.875, heading: 0.5 },
+    heading: `border-b border-[color:var(--accent-tint,#d3dde8)] pb-1 text-base font-semibold ${MODERN_ACCENT}`,
     summary: "text-sm leading-relaxed",
     entry: {
       inline: false,
@@ -226,7 +249,7 @@ function Header({ info, look }: { info: PersonalInfo; look: Look }) {
   const { header } = look;
 
   return (
-    <header className={header.root}>
+    <header className={cn("mb-[calc(var(--gap-header)*var(--space))]", header.root)}>
       {info.name && <h1 className={header.name}>{info.name}</h1>}
       {info.title && <p className={header.title}>{info.title}</p>}
       {contacts.length > 0 && (
@@ -268,13 +291,17 @@ function ResumeSectionBlock({ section, look }: { section: ResumeSection; look: L
   const [first, ...rest] = sectionBlocks(section, look);
   if (!first) return null;
   return (
-    <section className={cn(look.section, "last:mb-0")}>
+    <section className="mb-[calc(var(--gap-section)*var(--space))] last:mb-0">
       <div data-keep className="break-inside-avoid">
         <SectionHeading className={look.heading}>{section.title}</SectionHeading>
         {first}
       </div>
       {rest.map((block, i) => (
-        <div key={i} data-keep className={cn(look.blockGap, "break-inside-avoid")}>
+        <div
+          key={i}
+          data-keep
+          className="mt-[calc(var(--gap-block)*var(--space))] break-inside-avoid"
+        >
           {block}
         </div>
       ))}
@@ -460,5 +487,7 @@ function RichText({ text, className }: { text: string; className?: string }) {
 
 /** One element (text + bottom border), so the line can't split from the text. */
 function SectionHeading({ children, className }: { children: ReactNode; className: string }) {
-  return <h2 className={cn("m-0", className)}>{children}</h2>;
+  return (
+    <h2 className={cn("m-0 mb-[calc(var(--gap-heading)*var(--space))]", className)}>{children}</h2>
+  );
 }
