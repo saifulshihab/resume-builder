@@ -2,6 +2,7 @@
 
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useLayoutEffect,
@@ -11,7 +12,8 @@ import {
   type Dispatch,
   type ReactNode,
 } from "react";
-import { SAMPLE_RESUME, parseResume, resumeReducer, type ResumeAction } from "@/lib/resume-reducer";
+import { SAMPLE_RESUME, parseResume, type ResumeAction } from "@/lib/resume-reducer";
+import { createHistory, historyReducer } from "@/lib/resume-history";
 import type { ResumeData } from "@/types/resume";
 
 const STORAGE_KEY = "resume-builder:resume:v2";
@@ -20,7 +22,12 @@ const LEGACY_STORAGE_KEY = "resume-builder:resume:v1";
 
 interface ResumeContextValue {
   resume: ResumeData;
+  /** Applies an edit; it can be undone. */
   dispatch: Dispatch<ResumeAction>;
+  undo: () => void;
+  redo: () => void;
+  canUndo: boolean;
+  canRedo: boolean;
 }
 
 const ResumeContext = createContext<ResumeContextValue | null>(null);
@@ -47,7 +54,15 @@ export function ResumeProvider({
   children: ReactNode;
   persist?: boolean;
 }) {
-  const [resume, dispatch] = useReducer(resumeReducer, SAMPLE_RESUME);
+  const [history, dispatchHistory] = useReducer(historyReducer, SAMPLE_RESUME, createHistory);
+  const resume = history.present;
+  // The time is read here, not in the reducer, which must stay pure.
+  const dispatch = useCallback(
+    (action: ResumeAction) => dispatchHistory({ type: "APPLY", action, at: Date.now() }),
+    []
+  );
+  const undo = useCallback(() => dispatchHistory({ type: "UNDO" }), []);
+  const redo = useCallback(() => dispatchHistory({ type: "REDO" }), []);
   // undefined: storage not read yet. ResumeData: restored, waiting for it to
   // reach state. null: in sync, save every change.
   const pendingRestore = useRef<ResumeData | null | undefined>(undefined);
@@ -59,7 +74,8 @@ export function ResumeProvider({
     if (!persist) return;
     const stored = readStoredResume();
     pendingRestore.current = stored;
-    if (stored) dispatch({ type: "LOAD", payload: stored });
+    // Not an undo step: undo shouldn't bring back the sample.
+    if (stored) dispatchHistory({ type: "RESET", payload: stored });
   }, [persist]);
 
   useEffect(() => {
@@ -79,7 +95,12 @@ export function ResumeProvider({
     }
   }, [persist, resume]);
 
-  const value = useMemo(() => ({ resume, dispatch }), [resume]);
+  const canUndo = history.past.length > 0;
+  const canRedo = history.future.length > 0;
+  const value = useMemo(
+    () => ({ resume, dispatch, undo, redo, canUndo, canRedo }),
+    [resume, dispatch, undo, redo, canUndo, canRedo]
+  );
   return <ResumeContext.Provider value={value}>{children}</ResumeContext.Provider>;
 }
 

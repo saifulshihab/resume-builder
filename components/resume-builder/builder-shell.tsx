@@ -1,12 +1,13 @@
 "use client";
 
 import { Eye, PencilLine } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { BuilderHeader } from "./builder-header";
 import { EditorPanel } from "./editor/editor-panel";
 import { PreviewPane } from "./preview/preview-pane";
+import { useUndoShortcuts } from "./undo-shortcuts";
 
 type View = "edit" | "preview";
 
@@ -17,10 +18,15 @@ type View = "edit" | "preview";
  */
 export function BuilderShell() {
   const [view, setView] = useState<View>("edit");
+  const root = useRef<HTMLDivElement>(null);
+  useUndoShortcuts(root);
 
   return (
     <TooltipProvider>
-      <div className="bg-canvas flex h-dvh flex-col overflow-hidden print:block print:h-auto print:overflow-visible">
+      <div
+        ref={root}
+        className="bg-canvas flex h-dvh flex-col overflow-hidden print:block print:h-auto print:overflow-visible"
+      >
         <BuilderHeader />
         <div className="flex min-h-0 flex-1 print:block">
           <div

@@ -10,13 +10,16 @@ import {
   FileDown,
   FileText,
   FolderOpen,
+  Redo2,
   RotateCcw,
+  Undo2,
 } from "lucide-react";
-import { useRef, useState, type ChangeEvent } from "react";
+import { useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dialog, DialogFooter } from "@/components/ui/dialog";
 import { MenuItem, MenuPopup, MenuRoot, MenuSeparator, MenuTrigger } from "@/components/ui/menu";
+import { Tooltip } from "@/components/ui/tooltip";
 import { useResume } from "@/context/resume-context";
 import { downloadTextFile } from "@/lib/download";
 import { printResume } from "@/lib/print";
@@ -28,6 +31,7 @@ import {
   type FileFormat,
 } from "@/lib/resume-file";
 import type { ResumeData } from "@/types/resume";
+import { useIsApple } from "./undo-shortcuts";
 
 type Confirm = "sample" | "clear" | "open-file" | null;
 
@@ -38,7 +42,8 @@ interface OpenedFile {
 }
 
 export function BuilderHeader() {
-  const { resume, dispatch } = useResume();
+  const { resume, dispatch, undo, redo, canUndo, canRedo } = useResume();
+  const apple = useIsApple();
   const [confirm, setConfirm] = useState<Confirm>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   // Kept after the dialogs close so their text doesn't vanish mid-animation.
@@ -99,6 +104,26 @@ export function BuilderHeader() {
       </span>
 
       <div className="ml-auto flex items-center gap-1.5">
+        <div className="flex items-center">
+          <HistoryButton
+            label="Undo"
+            shortcut={apple ? "⌘Z" : "Ctrl+Z"}
+            keys="Control+Z Meta+Z"
+            enabled={canUndo}
+            onClick={undo}
+          >
+            <Undo2 className="size-4" aria-hidden />
+          </HistoryButton>
+          <HistoryButton
+            label="Redo"
+            shortcut={apple ? "⇧⌘Z" : "Ctrl+Shift+Z"}
+            keys="Control+Shift+Z Meta+Shift+Z Control+Y"
+            enabled={canRedo}
+            onClick={redo}
+          >
+            <Redo2 className="size-4" aria-hidden />
+          </HistoryButton>
+        </div>
         <MenuRoot>
           <MenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label="More actions" />}>
             <Ellipsis className="size-4" aria-hidden />
@@ -150,7 +175,7 @@ export function BuilderHeader() {
         open={confirm === "sample"}
         onOpenChange={(open) => !open && setConfirm(null)}
         title="Replace with the sample resume?"
-        body="Everything you have entered will be replaced by the sample. This can't be undone."
+        body="Everything you have entered will be replaced by the sample. You can undo this until you close or reload the page."
         confirmLabel="Replace"
         onConfirm={() => dispatch({ type: "RESET_TO_SAMPLE" })}
       />
@@ -158,7 +183,7 @@ export function BuilderHeader() {
         open={confirm === "clear"}
         onOpenChange={(open) => !open && setConfirm(null)}
         title="Clear your resume?"
-        body="All details and entries will be removed, leaving empty Summary, Experience, Education and Skills sections. This can't be undone."
+        body="All details and entries will be removed, leaving empty Summary, Experience, Education and Skills sections. You can undo this until you close or reload the page."
         confirmLabel="Clear all"
         onConfirm={() => dispatch({ type: "CLEAR_ALL" })}
       />
@@ -168,9 +193,8 @@ export function BuilderHeader() {
         title="Replace your resume with this file?"
         body={
           <>
-            Everything you have entered will be replaced by the resume in “{openedFile?.name}”. This
-            can&apos;t be undone, so if you might want your current resume back, cancel and choose
-            “Save as file” first.
+            Everything you have entered will be replaced by the resume in “{openedFile?.name}”. You
+            can undo this until you close or reload the page.
             {openedFile?.format === "json-resume" &&
               " JSON Resume sections with no match here, such as awards, become custom sections."}
           </>
@@ -197,5 +221,41 @@ export function BuilderHeader() {
         </DialogFooter>
       </Dialog>
     </header>
+  );
+}
+
+/**
+ * aria-disabled rather than disabled: a disabled button drops keyboard focus
+ * when the last step is undone, and can't show its tooltip.
+ */
+function HistoryButton({
+  label,
+  shortcut,
+  keys,
+  enabled,
+  onClick,
+  children,
+}: {
+  label: string;
+  shortcut: string;
+  keys: string;
+  enabled: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <Tooltip content={`${label} (${shortcut})`} side="bottom">
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label={label}
+        aria-keyshortcuts={keys}
+        aria-disabled={!enabled}
+        onClick={enabled ? onClick : undefined}
+        className="aria-disabled:text-faint aria-disabled:hover:text-faint aria-disabled:cursor-default aria-disabled:hover:bg-transparent"
+      >
+        {children}
+      </Button>
+    </Tooltip>
   );
 }

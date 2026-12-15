@@ -16,8 +16,10 @@ Effort in brackets: S = a day or less, M = a few days, L = a week or more (rough
   - Shipped: "Save as file", "Open file…" and "Export as JSON Resume" in the header menu (`lib/resume-file.ts`,
     `lib/json-resume.ts`). The JSON Resume export writes custom sections and education details as extra
     properties (`customSections`, education `summary`/`highlights`/`location`), which the schema allows.
-- [ ] **2. Undo and redo** (S). Keep a history of `resumeReducer` states; group rapid typing into one step;
+- [x] **2. Undo and redo** (S). Keep a history of `resumeReducer` states; group rapid typing into one step;
       Ctrl/Cmd+Z and Shift+Ctrl/Cmd+Z plus header buttons.
+  - Shipped: `lib/resume-history.ts`, header buttons and shortcuts (also Ctrl+Y). History lives in memory
+    only, so it's lost on reload; "Load sample", "Clear all" and "Open file" can now be undone.
 - [ ] **3. Several resumes** (M). List, create, duplicate, rename and delete, so people can tailor one per job.
   - Changes the saved shape: bump `STORAGE_KEY`, read the old key, convert in `parseResume`, add a migration
     test (see AGENTS.md).

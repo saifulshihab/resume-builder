@@ -31,6 +31,8 @@ check the generated PDF (see "PDF output").
   entries and stored-data validation are generated from it.
 - `lib/resume-reducer.ts` — state transitions, sample/empty resumes, `parseResume` (validation + migration).
 - `context/resume-context.tsx` — provider and `localStorage` persistence.
+- `lib/resume-history.ts` — undo/redo around `resumeReducer`. Every dispatched action is undoable; text edits
+  to the same field are grouped by `editGroup`. Restoring saved data uses `RESET`, which isn't an undo step.
 - `lib/resume-file.ts` — "Save as file" / "Open file" (own format = the stored shape); `lib/json-resume.ts` —
   JSON Resume import/export. Opened files always go through `parseResume`.
 - `components/resume-builder/` — builder UI (`editor/`, `preview/`, shell and header).
