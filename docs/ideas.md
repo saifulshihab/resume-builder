@@ -50,6 +50,35 @@ Effort in brackets: S = a day or less, M = a few days, L = a week or more (rough
 - [ ] **10. Optional AI rewriting with the user's own API key** (M). The browser calls the AI provider
       directly: no backend, no AI cost for us.
   - Store the key only on the user's device and tell them where it goes.
+- [ ] **23. Tailor to a job with the user's own AI assistant** (L). People connect Claude or ChatGPT to the
+      app, paste a job description and get a tailored copy of their resume that opens in the builder.
+      Their assistant does the writing: no AI cost for us, no API key.
+  - **Remote MCP server** at `/mcp`, a stateless Next.js route handler (`mcp-handler` v2 +
+    `@modelcontextprotocol/server` v2 + zod; check the current APIs first). It stores and logs nothing.
+    - A `tailor_resume` prompt and the server instructions carry the tailoring rules: never invent employers,
+      dates, degrees or numbers; reword, reorder and pick bullets; reuse the posting's keywords only where
+      they're true; hide unrelated sections instead of deleting them.
+    - A `show_resume` tool takes the tailored resume in our format. Generate its input schema from
+      `SECTION_DEFS` (single source of truth, dates as `YYYY-MM`, ids optional), validate the input with
+      `parseResume`, cap its size, and return a builder link.
+  - **Link**: `/builder#import=<data>`, the resume JSON compressed with `CompressionStream("deflate")`
+    (its checksum catches a link the AI copied wrong) and base64url-encoded. The part after `#` never
+    reaches our server. Opening it asks first, then adds a **new** resume (`createResume` with content)
+    and clears the hash; it never overwrites one. The same encoder can serve idea 12 (share by link).
+  - **In-chat preview** (MCP Apps, `@modelcontextprotocol/ext-apps`): a `ui://` resource shows the resume
+    and an "Open in Resume Builder" button (`app.openLink`), so the AI never retypes the long link.
+    First try reusing `resume-document.tsx` by serving a Next page as the widget (`<base href>` + CSP
+    `resourceDomains`); fall back to a single-file bundle if the sandbox blocks it. Check ChatGPT's current
+    MCP Apps support. Without it, the text reply includes the link.
+  - **Fallback without a connector**: a "Tailor with AI…" dialog in the builder. It copies a prompt (the rules,
+    the job description and the resume JSON) for any chatbot, takes the pasted answer (JSON in a code
+    block) through `parseResume`, and shows how to add the connector. Keep the rules in one module shared
+    with the MCP prompt.
+  - The resume goes to the user's AI provider by their choice, and through our server only while the
+    link is built. Say so in the FAQ (`lib/faq.ts`) and the dialog.
+  - Suggested order: link + import first (useful alone), then the copy/paste dialog, then the MCP server,
+    then the preview. Test locally with MCP Inspector and the ext-apps basic host. A real Claude or
+    ChatGPT connector needs a public URL (Vercel preview or a tunnel).
 
 ## Sharing
 
