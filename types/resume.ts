@@ -107,8 +107,12 @@ export type ListSection<K extends ListSectionType = ListSectionType> = {
 export type ResumeSection = SummarySection | ListSection;
 export type SectionType = ResumeSection["type"];
 
+/** The resume's look; see `lib/templates.ts`. */
+export type TemplateId = "classic" | "compact" | "modern";
+
 export interface ResumeData {
   version: 2;
+  template: TemplateId;
   personalInfo: PersonalInfo;
   /** Rendered in this order. */
   sections: ResumeSection[];

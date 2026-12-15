@@ -1,5 +1,6 @@
 import { newId } from "@/lib/resume-format";
 import { SECTION_DEFS, createItem, getListDef, isSectionType } from "@/lib/sections";
+import { DEFAULT_TEMPLATE, isTemplateId } from "@/lib/templates";
 import type {
   ListSection,
   ListSectionType,
@@ -8,6 +9,7 @@ import type {
   ResumeSection,
   SectionItem,
   SectionType,
+  TemplateId,
 } from "@/types/resume";
 
 const EMPTY_PERSONAL_INFO: PersonalInfo = {
@@ -29,6 +31,7 @@ export function createSection(type: SectionType, id: string): ResumeSection {
 
 export const SAMPLE_RESUME: ResumeData = {
   version: 2,
+  template: DEFAULT_TEMPLATE,
   personalInfo: {
     name: "Jane Doe",
     title: "Senior Software Engineer",
@@ -262,6 +265,7 @@ export const SAMPLE_RESUME: ResumeData = {
 /** "Clear all": blank details and the four core sections, with no entries. */
 export const EMPTY_RESUME: ResumeData = {
   version: 2,
+  template: DEFAULT_TEMPLATE,
   personalInfo: EMPTY_PERSONAL_INFO,
   sections: [
     createSection("summary", "empty-summary"),
@@ -281,6 +285,7 @@ export type ResumeAction =
   | { type: "LOAD"; payload: ResumeData }
   | { type: "RESET_TO_SAMPLE" }
   | { type: "CLEAR_ALL" }
+  | { type: "SET_TEMPLATE"; payload: TemplateId }
   | { type: "UPDATE_PERSONAL_INFO"; payload: Partial<PersonalInfo> }
   | { type: "ADD_SECTION"; payload: { id: string; sectionType: SectionType } }
   | {
@@ -325,10 +330,13 @@ export function resumeReducer(state: ResumeData, action: ResumeAction): ResumeDa
   switch (action.type) {
     case "LOAD":
       return action.payload;
+    // Replacing the content keeps the chosen look.
     case "RESET_TO_SAMPLE":
-      return SAMPLE_RESUME;
+      return { ...SAMPLE_RESUME, template: state.template };
     case "CLEAR_ALL":
-      return EMPTY_RESUME;
+      return { ...EMPTY_RESUME, template: state.template };
+    case "SET_TEMPLATE":
+      return state.template === action.payload ? state : { ...state, template: action.payload };
     case "UPDATE_PERSONAL_INFO":
       return { ...state, personalInfo: { ...state.personalInfo, ...action.payload } };
 
@@ -454,6 +462,7 @@ function migrateV1(raw: Raw): ResumeData {
   const seen = new Set<string>();
   return {
     version: 2,
+    template: DEFAULT_TEMPLATE,
     personalInfo: parsePersonalInfo(raw),
     sections: [
       { ...createSection("summary", newId()), content: str(raw.summary) } as ResumeSection,
@@ -485,6 +494,8 @@ export function parseResume(raw: unknown): ResumeData | null {
   const seen = new Set<string>();
   return {
     version: 2,
+    // Added after version 2 shipped; older data has none.
+    template: isTemplateId(raw.template) ? raw.template : DEFAULT_TEMPLATE,
     personalInfo: parsePersonalInfo(raw),
     sections: records(raw.sections)
       .map((s) => parseSection(s, seen))

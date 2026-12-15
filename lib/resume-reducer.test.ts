@@ -155,10 +155,21 @@ describe("items", () => {
 
 describe("whole-resume actions", () => {
   it("clears, resets and loads", () => {
-    expect(run(SAMPLE_RESUME, { type: "CLEAR_ALL" })).toBe(EMPTY_RESUME);
-    expect(run(EMPTY_RESUME, { type: "RESET_TO_SAMPLE" })).toBe(SAMPLE_RESUME);
+    expect(run(SAMPLE_RESUME, { type: "CLEAR_ALL" })).toEqual(EMPTY_RESUME);
+    expect(run(EMPTY_RESUME, { type: "RESET_TO_SAMPLE" })).toEqual(SAMPLE_RESUME);
     const loaded = { ...EMPTY_RESUME, sections: [] };
     expect(run(SAMPLE_RESUME, { type: "LOAD", payload: loaded })).toBe(loaded);
+  });
+
+  it("sets the template, and keeps it when clearing or loading the sample", () => {
+    const modern = run(SAMPLE_RESUME, { type: "SET_TEMPLATE", payload: "modern" });
+    expect(modern.template).toBe("modern");
+    expect(modern.sections).toBe(SAMPLE_RESUME.sections);
+    expect(run(modern, { type: "SET_TEMPLATE", payload: "modern" })).toBe(modern);
+    expect(run(modern, { type: "CLEAR_ALL" })).toEqual({ ...EMPTY_RESUME, template: "modern" });
+    expect(run(modern, { type: "RESET_TO_SAMPLE" }).template).toBe("modern");
+    // Opening a file uses the file's template.
+    expect(run(modern, { type: "LOAD", payload: EMPTY_RESUME }).template).toBe("classic");
   });
 
   it("updates personal info without touching other fields", () => {
@@ -198,6 +209,13 @@ describe("parseResume", () => {
     expect(experience.items[0]).toMatchObject({ company: "Co", current: false, position: "" });
     expect(experience.items[0].id).toBeTruthy();
     expect(summary).toMatchObject({ content: "", hidden: true });
+  });
+
+  it("reads the template, defaulting to classic for data saved before templates", () => {
+    const saved = { personalInfo: {}, sections: [] };
+    expect(parseResume(saved)!.template).toBe("classic");
+    expect(parseResume({ ...saved, template: "compact" })!.template).toBe("compact");
+    expect(parseResume({ ...saved, template: "fancy" })!.template).toBe("classic");
   });
 
   it("replaces missing and repeated ids", () => {

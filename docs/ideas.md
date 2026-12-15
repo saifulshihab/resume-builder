@@ -29,8 +29,10 @@ Effort in brackets: S = a day or less, M = a few days, L = a week or more (rough
 
 ## Layout and styling
 
-- [ ] **4. Two or three templates** (M–L). For example classic (current), compact and modern.
+- [x] **4. Two or three templates** (M–L). For example classic (current), compact and modern.
   - Single-column so applicant tracking systems (ATS) can read them; keep the print rules in AGENTS.md.
+  - Shipped: Classic, Compact and Modern, picked from the preview toolbar and saved per resume (`template`
+    in the resume data; older data loads as Classic). Modern's navy accent is fixed until idea 5.
 - [ ] **5. Style options** (M). Accent colour for the resume, font, spacing density, A4 or US Letter.
   - Fonts must be static (fixed-weight) files, never variable fonts, or the PDF breaks.
 - [ ] **6. Fit to one page** (M). Tighten spacing automatically to fit one page.

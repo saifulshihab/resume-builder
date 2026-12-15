@@ -30,7 +30,7 @@ export const FAQS: { question: string; answer: string }[] = [
   {
     question: "Will my resume pass applicant tracking systems (ATS)?",
     answer:
-      "The template is a clean single-column layout and the PDF contains real text rather than an image, which is what applicant tracking systems need to read it.",
+      "All three templates (Classic, Compact and Modern) are clean single-column layouts, and the PDF contains real text rather than an image, which is what applicant tracking systems need to read it.",
   },
   {
     question: "Can I add my own sections or change their order?",

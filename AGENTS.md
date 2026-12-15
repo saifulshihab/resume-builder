@@ -38,7 +38,8 @@ check the generated PDF (see "PDF output").
 - `lib/resume-file.ts` — "Save as file" / "Open file" (own format = the stored shape); `lib/json-resume.ts` —
   JSON Resume import/export. Opened files always go through `parseResume`.
 - `components/resume-builder/` — builder UI (`editor/`, `preview/`, shell and header).
-- `components/resume-builder/preview/resume-document.tsx` — the printable resume.
+- `components/resume-builder/preview/resume-document.tsx` — the printable resume. Its templates are entries
+  in `LOOKS` (classes and a few layout switches); `lib/templates.ts` lists them for the picker.
 - `components/ui/` — the design system (see below).
 - `lib/site.ts` — site URL, name, SEO copy, author and repo links. `lib/faq.ts` — FAQ content.
 - `docs/ideas.md` — the feature backlog: numbered checklist items, each with an effort guess and the
@@ -89,6 +90,9 @@ These fixed real bugs; don't undo them.
 - A section heading is one element (text + bottom border) and is wrapped with its first entry in a
   `break-inside-avoid` block, so a heading is never stranded at the bottom of a page. Entries are
   `break-inside-avoid`.
+- Templates change only classes and layout switches inside the shared structure: same paper padding,
+  same `data-keep` blocks, and rows built from `h2`, `p`, `li` and `.flex` (pagination splits an over-tall
+  block between those). After changing a template, print each one and compare with the preview.
 - The preview scales the paper with CSS `zoom` (an inline style; print CSS resets it with `!important`).
 - The preview shows separate A4 sheets and breaks pages like print does (`lib/pagination.ts`,
   `preview/use-pagination.ts`): it measures each `data-keep` block and pushes one that would cross a page

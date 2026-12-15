@@ -11,7 +11,14 @@ import {
 } from "@/lib/resume-format";
 import { A4_GEOMETRY } from "@/lib/pagination";
 import { isItemEmpty } from "@/lib/sections";
-import type { ListSection, PersonalInfo, ResumeData, ResumeSection } from "@/types/resume";
+import { cn } from "@/lib/utils";
+import type {
+  ListSection,
+  PersonalInfo,
+  ResumeData,
+  ResumeSection,
+  TemplateId,
+} from "@/types/resume";
 
 /**
  * The printable resume. The paper is A4 wide with 16mm side and 14mm
@@ -35,6 +42,7 @@ export function ResumeDocument({
   ref?: Ref<HTMLElement>;
 }) {
   const { personalInfo, sections } = resume;
+  const look = LOOKS[resume.template] ?? LOOKS.classic;
   const visible = sections.filter((s) => !s.hidden && hasContent(s));
   const isEmpty = !personalInfo.name.trim() && visible.length === 0;
   const { pageHeight, gap } = A4_GEOMETRY;
@@ -55,9 +63,9 @@ export function ResumeDocument({
           />
         ))}
       </div>
-      <Header info={personalInfo} />
+      <Header info={personalInfo} look={look} />
       {visible.map((section) => (
-        <ResumeSectionBlock key={section.id} section={section} />
+        <ResumeSectionBlock key={section.id} section={section} look={look} />
       ))}
       {isEmpty && (
         <p className="py-16 text-center text-sm text-[#aaa] print:hidden">
@@ -73,7 +81,138 @@ function hasContent(section: ResumeSection): boolean {
   return section.items.some((item) => !isItemEmpty(item));
 }
 
-function Header({ info }: { info: PersonalInfo }) {
+/**
+ * How each template styles the shared structure. Templates change only
+ * classes and a few layout switches, never the unbreakable blocks
+ * (`data-keep` + `break-inside-avoid`) that pagination and print rely on.
+ * Colours are fixed hex values so print output is stable.
+ */
+interface Look {
+  header: {
+    root: string;
+    name: string;
+    title: string;
+    contacts: string;
+    /** An icon before each contact. */
+    icons: boolean;
+  };
+  /** Space below each section. */
+  section: string;
+  /** Space between a section's entries. */
+  blockGap: string;
+  heading: string;
+  summary: string;
+  entry: {
+    /**
+     * Denser rows: title and subtitle on one line ("Engineer · Acme"), and
+     * the location beside the dates.
+     */
+    inline: boolean;
+    title: string;
+    subtitle: string;
+    /** Dates and locations. */
+    aside: string;
+    url: string;
+    description: string;
+  };
+  skills: { root: string; category: string; list: string };
+  languages: { root: string; name: string; level: string };
+}
+
+const MODERN_ACCENT = "text-[#1f4e79]";
+
+const LOOKS: Record<TemplateId, Look> = {
+  classic: {
+    header: {
+      root: "mb-6 text-center",
+      name: "mb-1 text-3xl font-bold tracking-wide text-[#111]",
+      title: "mb-3 text-base font-medium tracking-wide text-[#555]",
+      contacts: "justify-center gap-x-4 gap-y-1 text-xs text-[#444]",
+      icons: true,
+    },
+    section: "mb-5",
+    blockGap: "mt-4",
+    heading:
+      "mb-2 border-b border-[#bbb] pb-1 text-xs font-bold tracking-[0.12em] text-[#333] uppercase",
+    summary: "text-sm leading-relaxed",
+    entry: {
+      inline: false,
+      title: "text-sm font-bold text-[#111]",
+      subtitle: "text-sm font-medium text-[#444]",
+      aside: "text-xs text-[#666]",
+      url: "text-xs text-[#555]",
+      description: "mt-1.5 text-xs leading-relaxed text-[#444]",
+    },
+    skills: {
+      root: "space-y-1.5",
+      category: "w-28 font-semibold text-[#111]",
+      list: "leading-relaxed",
+    },
+    languages: { root: "leading-relaxed", name: "font-semibold text-[#111]", level: "text-[#555]" },
+  },
+  compact: {
+    header: {
+      root: "mb-4",
+      name: "text-2xl font-bold text-[#111]",
+      title: "mb-1 text-sm font-medium text-[#555]",
+      // No separators: a "·" would start the second line when contacts wrap.
+      contacts: "gap-x-3.5 gap-y-0.5 text-xs text-[#444]",
+      icons: false,
+    },
+    section: "mb-3.5",
+    blockGap: "mt-2",
+    heading:
+      "mb-1.5 border-b border-[#ccc] pb-0.5 text-xs font-bold tracking-wider text-[#222] uppercase",
+    summary: "text-xs leading-normal",
+    entry: {
+      inline: true,
+      title: "text-xs font-bold text-[#111]",
+      subtitle: "font-normal text-[#444]",
+      aside: "text-xs text-[#666]",
+      url: "text-xs text-[#555]",
+      description: "mt-0.5 text-xs leading-snug text-[#444]",
+    },
+    skills: {
+      root: "space-y-0.5",
+      category: "w-24 font-semibold text-[#111]",
+      list: "leading-snug",
+    },
+    languages: { root: "leading-snug", name: "font-semibold text-[#111]", level: "text-[#555]" },
+  },
+  modern: {
+    header: {
+      root: "mb-6 border-b-2 border-[#1f4e79] pb-4",
+      name: `text-4xl font-bold tracking-tight ${MODERN_ACCENT}`,
+      title: "mt-1 mb-3 text-base text-[#444]",
+      contacts: "gap-x-4 gap-y-1 text-xs text-[#444] [&_svg]:text-[#1f4e79]",
+      icons: true,
+    },
+    section: "mb-5",
+    blockGap: "mt-3.5",
+    heading: `mb-2 border-b border-[#d3dde8] pb-1 text-base font-semibold ${MODERN_ACCENT}`,
+    summary: "text-sm leading-relaxed",
+    entry: {
+      inline: false,
+      title: "text-sm font-bold text-[#111]",
+      subtitle: `text-sm font-medium ${MODERN_ACCENT}`,
+      aside: "text-xs text-[#666]",
+      url: "text-xs text-[#555]",
+      description: "mt-1.5 text-xs leading-relaxed text-[#444]",
+    },
+    skills: {
+      root: "space-y-1.5",
+      category: `w-28 font-semibold ${MODERN_ACCENT}`,
+      list: "leading-relaxed",
+    },
+    languages: {
+      root: "leading-relaxed",
+      name: `font-semibold ${MODERN_ACCENT}`,
+      level: "text-[#555]",
+    },
+  },
+};
+
+function Header({ info, look }: { info: PersonalInfo; look: Look }) {
   const contacts: { key: string; icon: ReactNode; label: string; href?: string }[] = [
     { key: "email", icon: <Mail />, label: info.email, href: `mailto:${info.email}` },
     { key: "phone", icon: <Phone />, label: info.phone, href: toTelHref(info.phone) },
@@ -84,20 +223,17 @@ function Header({ info }: { info: PersonalInfo }) {
   ].filter((c) => c.label.trim());
 
   if (!info.name.trim() && !info.title.trim() && contacts.length === 0) return null;
+  const { header } = look;
 
   return (
-    <header className="mb-6 text-center">
-      {info.name && (
-        <h1 className="mb-1 text-3xl font-bold tracking-wide text-[#111]">{info.name}</h1>
-      )}
-      {info.title && (
-        <p className="mb-3 text-base font-medium tracking-wide text-[#555]">{info.title}</p>
-      )}
+    <header className={header.root}>
+      {info.name && <h1 className={header.name}>{info.name}</h1>}
+      {info.title && <p className={header.title}>{info.title}</p>}
       {contacts.length > 0 && (
-        <ul className="m-0 flex list-none flex-wrap items-center justify-center gap-x-4 gap-y-1 p-0 text-xs text-[#444]">
+        <ul className={cn("m-0 flex list-none flex-wrap items-center p-0", header.contacts)}>
           {contacts.map((c) => (
             <li key={c.key} className="flex items-center gap-1 [&_svg]:size-3 [&_svg]:shrink-0">
-              {c.icon}
+              {header.icons && c.icon}
               {c.href ? <ResumeLink href={c.href}>{c.label}</ResumeLink> : c.label}
             </li>
           ))}
@@ -128,17 +264,17 @@ function ResumeLink({ href, children }: { href: string; children: ReactNode }) {
  * Unbreakable blocks carry `data-keep`; the preview pushes them down to the
  * next sheet on screen (see usePagination).
  */
-function ResumeSectionBlock({ section }: { section: ResumeSection }) {
-  const [first, ...rest] = sectionBlocks(section);
+function ResumeSectionBlock({ section, look }: { section: ResumeSection; look: Look }) {
+  const [first, ...rest] = sectionBlocks(section, look);
   if (!first) return null;
   return (
-    <section className="mb-5 last:mb-0">
+    <section className={cn(look.section, "last:mb-0")}>
       <div data-keep className="break-inside-avoid">
-        <SectionHeading>{section.title}</SectionHeading>
+        <SectionHeading className={look.heading}>{section.title}</SectionHeading>
         {first}
       </div>
       {rest.map((block, i) => (
-        <div key={i} data-keep className="mt-4 break-inside-avoid">
+        <div key={i} data-keep className={cn(look.blockGap, "break-inside-avoid")}>
           {block}
         </div>
       ))}
@@ -146,11 +282,11 @@ function ResumeSectionBlock({ section }: { section: ResumeSection }) {
   );
 }
 
-function sectionBlocks(section: ResumeSection): ReactNode[] {
+function sectionBlocks(section: ResumeSection, look: Look): ReactNode[] {
   if (section.type === "summary") {
-    return [<RichText key="text" text={section.content} className="text-sm leading-relaxed" />];
+    return [<RichText key="text" text={section.content} className={look.summary} />];
   }
-  return listSectionBlocks(section);
+  return listSectionBlocks(section, look);
 }
 
 interface Entry {
@@ -163,34 +299,34 @@ interface Entry {
   description: string;
 }
 
-function listSectionBlocks(section: ListSection): ReactNode[] {
+function listSectionBlocks(section: ListSection, look: Look): ReactNode[] {
   switch (section.type) {
     // Skills and languages are short, so each section is a single block.
     case "skills":
       return [
-        <div key="skills" className="space-y-1.5">
+        <div key="skills" className={look.skills.root}>
           {section.items
             .filter((i) => i.skills.trim())
             .map((i) => (
               <div key={i.id} className="flex gap-2 text-xs">
                 {i.category && (
-                  <span className="w-28 shrink-0 font-semibold text-[#111]">{i.category}:</span>
+                  <span className={cn("shrink-0", look.skills.category)}>{i.category}:</span>
                 )}
-                <span className="leading-relaxed">{i.skills}</span>
+                <span className={look.skills.list}>{i.skills}</span>
               </div>
             ))}
         </div>,
       ];
     case "languages":
       return [
-        <p key="languages" className="m-0 text-xs leading-relaxed">
+        <p key="languages" className={cn("m-0 text-xs", look.languages.root)}>
           {section.items
             .filter((i) => i.language.trim())
             .map((i, index) => (
               <span key={i.id}>
                 {index > 0 && <span className="text-[#999]"> · </span>}
-                <span className="font-semibold text-[#111]">{i.language}</span>
-                {i.proficiency && <span className="text-[#555]"> ({i.proficiency})</span>}
+                <span className={look.languages.name}>{i.language}</span>
+                {i.proficiency && <span className={look.languages.level}> ({i.proficiency})</span>}
               </span>
             ))}
         </p>,
@@ -198,7 +334,7 @@ function listSectionBlocks(section: ListSection): ReactNode[] {
     default:
       return toEntries(section)
         .filter((entry) => [entry.title, entry.subtitle, entry.description].some((v) => v.trim()))
-        .map((entry) => <EntryBlock key={entry.id} entry={entry} />);
+        .map((entry) => <EntryBlock key={entry.id} entry={entry} look={look.entry} />);
   }
 }
 
@@ -262,26 +398,40 @@ function toEntries(section: ListSection): Entry[] {
   }
 }
 
-function EntryBlock({ entry }: { entry: Entry }) {
+/**
+ * Title, subtitle, dates, location, link and description. Every row is a
+ * `p` or a `.flex` row, which pagination uses to split an entry taller than
+ * a page.
+ */
+function EntryBlock({ entry, look }: { entry: Entry; look: Look["entry"] }) {
+  const url = entry.url && <ResumeLink href={toHref(entry.url)}>{entry.url}</ResumeLink>;
+  const aside = (text: string) => text && <p className={cn("m-0 shrink-0", look.aside)}>{text}</p>;
+
   return (
     <div>
       <div className="flex items-start justify-between gap-4">
-        <p className="m-0 text-sm font-bold text-[#111]">{entry.title}</p>
-        {entry.date && <p className="m-0 shrink-0 text-xs text-[#666]">{entry.date}</p>}
-      </div>
-      {(entry.subtitle || entry.location) && (
-        <div className="flex items-start justify-between gap-4">
-          <p className="m-0 text-sm font-medium text-[#444]">{entry.subtitle}</p>
-          {entry.location && <p className="m-0 shrink-0 text-xs text-[#666]">{entry.location}</p>}
-        </div>
-      )}
-      {entry.url && (
-        <p className="m-0 text-xs text-[#555]">
-          <ResumeLink href={toHref(entry.url)}>{entry.url}</ResumeLink>
+        <p className={cn("m-0", look.title)}>
+          {entry.title}
+          {look.inline && entry.subtitle && (
+            <span className={look.subtitle}>
+              {entry.title && " · "}
+              {entry.subtitle}
+            </span>
+          )}
         </p>
-      )}
+        {aside(look.inline ? [entry.date, entry.location].filter(Boolean).join(" · ") : entry.date)}
+      </div>
+      {look.inline
+        ? url && <p className={cn("m-0", look.url)}>{url}</p>
+        : (entry.subtitle || entry.location) && (
+            <div className="flex items-start justify-between gap-4">
+              <p className={cn("m-0", look.subtitle)}>{entry.subtitle}</p>
+              {aside(entry.location)}
+            </div>
+          )}
+      {!look.inline && url && <p className={cn("m-0", look.url)}>{url}</p>}
       {entry.description.trim() && (
-        <RichText text={entry.description} className="mt-1.5 text-xs leading-relaxed text-[#444]" />
+        <RichText text={entry.description} className={look.description} />
       )}
     </div>
   );
@@ -309,10 +459,6 @@ function RichText({ text, className }: { text: string; className?: string }) {
 }
 
 /** One element (text + bottom border), so the line can't split from the text. */
-function SectionHeading({ children }: { children: ReactNode }) {
-  return (
-    <h2 className="m-0 mb-2 border-b border-[#bbb] pb-1 text-xs font-bold tracking-[0.12em] text-[#333] uppercase">
-      {children}
-    </h2>
-  );
+function SectionHeading({ children, className }: { children: ReactNode; className: string }) {
+  return <h2 className={cn("m-0", className)}>{children}</h2>;
 }

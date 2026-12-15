@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useResume } from "@/context/resume-context";
 import { ResumeDocument } from "./resume-document";
+import { TemplateMenu } from "./template-menu";
 import { PAPER_WIDTH_PX, usePagination } from "./use-pagination";
 
 /**
@@ -31,9 +32,15 @@ export function PreviewPane() {
   return (
     <div className="bg-desk flex h-full flex-col print:block print:h-auto print:bg-white">
       <div className="text-muted flex shrink-0 items-center justify-between gap-3 px-4 pt-3 text-xs print:hidden">
-        <span>
-          A4 · <span className="tabular-nums">{Math.round(zoom * 100)}%</span>
-        </span>
+        <div className="flex min-w-0 items-center gap-2">
+          <TemplateMenu />
+          <span className="text-line-strong" aria-hidden>
+            |
+          </span>
+          <span>
+            A4 · <span className="tabular-nums">{Math.round(zoom * 100)}%</span>
+          </span>
+        </div>
         <span className="tabular-nums">
           {pages} {pages === 1 ? "page" : "pages"}
         </span>
