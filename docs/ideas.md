@@ -31,11 +31,11 @@ Effort in brackets: S = a day or less, M = a few days, L = a week or more (rough
 
 - [x] **4. Two or three templates** (M–L). For example classic (current), compact and modern.
   - Single-column so applicant tracking systems (ATS) can read them; keep the print rules in AGENTS.md.
-  - Shipped: Classic, Compact and Modern, picked from the preview toolbar and saved per resume (`template`
+  - Shipped: Classic, Compact and Modern, picked in the Design tab and saved per resume (`template`
     in the resume data; older data loads as Classic). Modern's navy accent is fixed until idea 5.
 - [x] **5. Style options** (M). Accent colour for the resume, font, spacing density, A4 or US Letter.
   - Fonts must be static (fixed-weight) files, never variable fonts, or the PDF breaks.
-  - Shipped: a Style popover in the preview toolbar with accent colour (6 presets or the template's own),
+  - Shipped: Design tab options for accent colour (6 presets or the template's own),
     font (Inter, Roboto, Open Sans, IBM Plex Sans, Carlito as a Calibri look-alike, Source Serif), spacing
     (tight / normal / relaxed) and A4 or US Letter. Saved per resume; the defaults print exactly as before.
     Idea 6 can reuse the spacing scale (`--space`).

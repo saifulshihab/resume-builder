@@ -1,17 +1,52 @@
 "use client";
 
-import { ChevronsDownUp } from "lucide-react";
+import { ChevronsDownUp, Palette, PencilLine } from "lucide-react";
 import { useCallback, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Tab, TabsList, TabsPanel, TabsRoot } from "@/components/ui/tabs";
 import { useResume } from "@/context/resume-context";
 import { SECTION_DEFS } from "@/lib/sections";
 import { AddSectionMenu } from "./add-section-menu";
 import { PersonalInfoCard } from "./personal-info-card";
 import { SectionCard, sectionDomId } from "./section-card";
 import { SortableList } from "./sortable";
+import { DesignPanel } from "../design/design-panel";
+
+/**
+ * The left panel: what the resume says (Content) and how it looks (Design).
+ * Both tabs stay mounted, so open cards and scroll positions survive
+ * switching; each scrolls on its own below the tab bar.
+ *
+ * @param onShowPreview Switches to the preview on narrow screens, where it
+ *   isn't shown beside the editor.
+ */
+export function EditorPanel({ onShowPreview }: { onShowPreview?: () => void }) {
+  return (
+    <TabsRoot defaultValue="content" className="bg-sidebar flex h-full flex-col">
+      <div className="border-line shrink-0 border-b px-3 py-2 sm:px-4">
+        <TabsList className="mx-auto max-w-[640px]" aria-label="Editor">
+          <Tab value="content">
+            <PencilLine aria-hidden />
+            Content
+          </Tab>
+          <Tab value="design">
+            <Palette aria-hidden />
+            Design
+          </Tab>
+        </TabsList>
+      </div>
+      <TabsPanel value="content" keepMounted className="min-h-0 flex-1 overflow-y-auto">
+        <ContentEditor />
+      </TabsPanel>
+      <TabsPanel value="design" keepMounted className="min-h-0 flex-1 overflow-y-auto">
+        <DesignPanel onShowPreview={onShowPreview} />
+      </TabsPanel>
+    </TabsRoot>
+  );
+}
 
 /** Personal details, then the resume's sections in order, then "Add section". */
-export function EditorPanel() {
+function ContentEditor() {
   const { resume, dispatch } = useResume();
   const { sections } = resume;
   const [personalOpen, setPersonalOpen] = useState(true);
@@ -36,7 +71,7 @@ export function EditorPanel() {
   const anyOpen = personalOpen || sections.some((s) => openIds.has(s.id));
 
   return (
-    <div className="bg-sidebar h-full overflow-y-auto">
+    <div>
       <div className="mx-auto flex max-w-[640px] flex-col gap-3 p-3 sm:p-4">
         <PersonalInfoCard open={personalOpen} onOpenChange={setPersonalOpen} />
 

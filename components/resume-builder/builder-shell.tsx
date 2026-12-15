@@ -35,7 +35,7 @@ export function BuilderShell() {
               view === "edit" ? "block" : "hidden lg:block"
             )}
           >
-            <EditorPanel />
+            <EditorPanel onShowPreview={() => setView("preview")} />
           </div>
           <main
             className={cn(
