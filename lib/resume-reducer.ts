@@ -416,29 +416,42 @@ function parsePersonalInfo(raw: Raw): PersonalInfo {
   return result;
 }
 
+/**
+ * Keeps an id unless it is missing or already used. Ids key React lists and
+ * drag and drop, and opened files may have been edited by hand.
+ */
+function uniqueId(value: unknown, seen: Set<string>): string {
+  let id = str(value);
+  if (!id || seen.has(id)) id = newId();
+  seen.add(id);
+  return id;
+}
+
 /** Coerces a stored entry to its type's fields; unknown keys are dropped. */
-function parseItem(type: ListSectionType, raw: Raw): SectionItem {
-  const item: ItemPatch = { id: str(raw.id) || newId() };
+function parseItem(type: ListSectionType, raw: Raw, seen: Set<string>): SectionItem {
+  const item: ItemPatch = { id: uniqueId(raw.id, seen) };
   for (const field of getListDef(type).fields) {
     item[field.key] = field.kind === "toggle" ? raw[field.key] === true : str(raw[field.key]);
   }
   return item as unknown as SectionItem;
 }
 
-function parseSection(raw: Raw): ResumeSection | null {
+function parseSection(raw: Raw, seen: Set<string>): ResumeSection | null {
   if (!isSectionType(raw.type)) return null;
   const base = {
-    id: str(raw.id) || newId(),
+    id: uniqueId(raw.id, seen),
     title: typeof raw.title === "string" ? raw.title : SECTION_DEFS[raw.type].defaultTitle,
     hidden: raw.hidden === true,
   };
   if (raw.type === "summary") return { ...base, type: "summary", content: str(raw.content) };
   const type = raw.type;
-  return { ...base, type, items: records(raw.items).map((i) => parseItem(type, i)) } as ListSection;
+  const items = records(raw.items).map((i) => parseItem(type, i, seen));
+  return { ...base, type, items } as ListSection;
 }
 
 /** Version 1 stored fixed fields (summary, experience, education, skills). */
 function migrateV1(raw: Raw): ResumeData {
+  const seen = new Set<string>();
   return {
     version: 2,
     personalInfo: parsePersonalInfo(raw),
@@ -446,16 +459,16 @@ function migrateV1(raw: Raw): ResumeData {
       { ...createSection("summary", newId()), content: str(raw.summary) } as ResumeSection,
       {
         ...createSection("experience", newId()),
-        items: records(raw.experience).map((e) => parseItem("experience", e)),
+        items: records(raw.experience).map((e) => parseItem("experience", e, seen)),
       } as ResumeSection,
       {
         ...createSection("education", newId()),
-        items: records(raw.education).map((e) => parseItem("education", e)),
+        items: records(raw.education).map((e) => parseItem("education", e, seen)),
       } as ResumeSection,
       {
         ...createSection("skills", newId()),
         // v1 called the comma-separated list "items".
-        items: records(raw.skills).map((s) => parseItem("skills", { ...s, skills: s.items })),
+        items: records(raw.skills).map((s) => parseItem("skills", { ...s, skills: s.items }, seen)),
       } as ResumeSection,
     ],
   };
@@ -469,11 +482,12 @@ function migrateV1(raw: Raw): ResumeData {
 export function parseResume(raw: unknown): ResumeData | null {
   if (!isRecord(raw) || !isRecord(raw.personalInfo)) return null;
   if (!Array.isArray(raw.sections)) return migrateV1(raw);
+  const seen = new Set<string>();
   return {
     version: 2,
     personalInfo: parsePersonalInfo(raw),
     sections: records(raw.sections)
-      .map(parseSection)
+      .map((s) => parseSection(s, seen))
       .filter((s): s is ResumeSection => s !== null),
   };
 }

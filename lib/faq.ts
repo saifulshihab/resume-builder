@@ -15,7 +15,7 @@ export const FAQS: { question: string; answer: string }[] = [
   {
     question: "Where is my resume stored?",
     answer:
-      "Only in your own browser, on your device. Its content is never uploaded to a server. Clearing your browser data removes it, and it won't appear in another browser or device.",
+      "Only in your own browser, on your device. Its content is never uploaded to a server. Clearing your browser data removes it, and it won't appear in another browser or device. To keep a copy or move it, choose “Save as file” in the builder's menu and open that file later with “Open file”.",
   },
   {
     question: "How do I download my resume as a PDF?",

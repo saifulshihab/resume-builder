@@ -8,11 +8,14 @@ Effort in brackets: S = a day or less, M = a few days, L = a week or more (rough
 
 ## Protect users' work
 
-- [ ] **1. Export and import as a file** (S). "Save as file" and "Open file" in the header menu, since a
+- [x] **1. Export and import as a file** (S). "Save as file" and "Open file" in the header menu, since a
       resume lives only in browser storage today.
   - Run imported files through `parseResume` so they're validated and migrated like stored data.
   - Also read and write the [JSON Resume](https://jsonresume.org) format; put fields that don't map onto our
     sections in a custom section rather than dropping them.
+  - Shipped: "Save as file", "Open file…" and "Export as JSON Resume" in the header menu (`lib/resume-file.ts`,
+    `lib/json-resume.ts`). The JSON Resume export writes custom sections and education details as extra
+    properties (`customSections`, education `summary`/`highlights`/`location`), which the schema allows.
 - [ ] **2. Undo and redo** (S). Keep a history of `resumeReducer` states; group rapid typing into one step;
       Ctrl/Cmd+Z and Shift+Ctrl/Cmd+Z plus header buttons.
 - [ ] **3. Several resumes** (M). List, create, duplicate, rename and delete, so people can tailor one per job.

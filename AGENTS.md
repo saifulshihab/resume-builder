@@ -31,6 +31,8 @@ check the generated PDF (see "PDF output").
   entries and stored-data validation are generated from it.
 - `lib/resume-reducer.ts` — state transitions, sample/empty resumes, `parseResume` (validation + migration).
 - `context/resume-context.tsx` — provider and `localStorage` persistence.
+- `lib/resume-file.ts` — "Save as file" / "Open file" (own format = the stored shape); `lib/json-resume.ts` —
+  JSON Resume import/export. Opened files always go through `parseResume`.
 - `components/resume-builder/` — builder UI (`editor/`, `preview/`, shell and header).
 - `components/resume-builder/preview/resume-document.tsx` — the printable resume.
 - `components/ui/` — the design system (see below).

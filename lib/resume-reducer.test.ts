@@ -200,6 +200,22 @@ describe("parseResume", () => {
     expect(summary).toMatchObject({ content: "", hidden: true });
   });
 
+  it("replaces missing and repeated ids", () => {
+    const parsed = parseResume({
+      personalInfo: {},
+      sections: [
+        { id: "a", type: "skills", items: [{ id: "a" }, { id: "x" }, { id: "x" }, {}] },
+        { id: "a", type: "summary" },
+      ],
+    })!;
+    const skills = parsed.sections[0] as ListSection;
+    const ids = [parsed.sections[0].id, ...skills.items.map((i) => i.id), parsed.sections[1].id];
+    expect(ids[0]).toBe("a");
+    expect(ids[2]).toBe("x");
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids.every(Boolean)).toBe(true);
+  });
+
   it("migrates the version 1 format", () => {
     const v1 = {
       personalInfo: { name: "Old", title: "Dev" },

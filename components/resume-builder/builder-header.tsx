@@ -1,19 +1,86 @@
 "use client";
 
 import Link from "next/link";
-import { CloudCheck, Download, Ellipsis, Eraser, FileText, RotateCcw } from "lucide-react";
-import { useState } from "react";
+import {
+  CloudCheck,
+  Download,
+  Ellipsis,
+  Eraser,
+  FileBraces,
+  FileDown,
+  FileText,
+  FolderOpen,
+  RotateCcw,
+} from "lucide-react";
+import { useRef, useState, type ChangeEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Dialog, DialogFooter } from "@/components/ui/dialog";
 import { MenuItem, MenuPopup, MenuRoot, MenuSeparator, MenuTrigger } from "@/components/ui/menu";
 import { useResume } from "@/context/resume-context";
+import { downloadTextFile } from "@/lib/download";
 import { printResume } from "@/lib/print";
+import {
+  MAX_FILE_BYTES,
+  readResumeFile,
+  resumeFileName,
+  serializeResume,
+  type FileFormat,
+} from "@/lib/resume-file";
+import type { ResumeData } from "@/types/resume";
 
-type Confirm = "sample" | "clear" | null;
+type Confirm = "sample" | "clear" | "open-file" | null;
+
+interface OpenedFile {
+  name: string;
+  format: FileFormat;
+  resume: ResumeData;
+}
 
 export function BuilderHeader() {
   const { resume, dispatch } = useResume();
   const [confirm, setConfirm] = useState<Confirm>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+  // Kept after the dialogs close so their text doesn't vanish mid-animation.
+  const [openedFile, setOpenedFile] = useState<OpenedFile | null>(null);
+  const [fileError, setFileError] = useState<{ open: boolean; message: string }>({
+    open: false,
+    message: "",
+  });
+
+  const saveFile = (format: FileFormat) =>
+    downloadTextFile(
+      serializeResume(resume, format),
+      resumeFileName(resume.personalInfo.name, format)
+    );
+
+  const showError = (message: string) => setFileError({ open: true, message });
+
+  async function handleFile(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    // Reset so choosing the same file again still fires a change event.
+    input.value = "";
+    if (!file) return;
+    if (file.size > MAX_FILE_BYTES) {
+      showError("This file is too large to be a resume. Choose a file saved from Resume Builder.");
+      return;
+    }
+    let text: string;
+    try {
+      text = await file.text();
+    } catch {
+      showError("The file couldn't be read. Try again, or choose another file.");
+      return;
+    }
+    const result = readResumeFile(text);
+    if (!result.ok) {
+      showError(result.error);
+      return;
+    }
+    setOpenedFile({ name: file.name, format: result.format, resume: result.resume });
+    setConfirm("open-file");
+  }
 
   return (
     <header className="border-line bg-canvas flex h-14 shrink-0 items-center gap-3 border-b px-3 sm:px-4 print:hidden">
@@ -37,6 +104,19 @@ export function BuilderHeader() {
             <Ellipsis className="size-4" aria-hidden />
           </MenuTrigger>
           <MenuPopup align="end">
+            <MenuItem onClick={() => saveFile("resume-builder")}>
+              <FileDown aria-hidden />
+              Save as file
+            </MenuItem>
+            <MenuItem onClick={() => fileInput.current?.click()}>
+              <FolderOpen aria-hidden />
+              Open file…
+            </MenuItem>
+            <MenuItem onClick={() => saveFile("json-resume")}>
+              <FileBraces aria-hidden />
+              Export as JSON Resume
+            </MenuItem>
+            <MenuSeparator />
             <MenuItem onClick={() => setConfirm("sample")}>
               <RotateCcw aria-hidden />
               Load sample resume
@@ -48,6 +128,13 @@ export function BuilderHeader() {
             </MenuItem>
           </MenuPopup>
         </MenuRoot>
+        <input
+          ref={fileInput}
+          type="file"
+          accept=".json,application/json"
+          hidden
+          onChange={handleFile}
+        />
         <Button
           variant="primary"
           size="sm"
@@ -75,6 +162,40 @@ export function BuilderHeader() {
         confirmLabel="Clear all"
         onConfirm={() => dispatch({ type: "CLEAR_ALL" })}
       />
+      <ConfirmDialog
+        open={confirm === "open-file"}
+        onOpenChange={(open) => !open && setConfirm(null)}
+        title="Replace your resume with this file?"
+        body={
+          <>
+            Everything you have entered will be replaced by the resume in “{openedFile?.name}”. This
+            can&apos;t be undone, so if you might want your current resume back, cancel and choose
+            “Save as file” first.
+            {openedFile?.format === "json-resume" &&
+              " JSON Resume sections with no match here, such as awards, become custom sections."}
+          </>
+        }
+        confirmLabel="Replace"
+        onConfirm={() => openedFile && dispatch({ type: "LOAD", payload: openedFile.resume })}
+      />
+      <Dialog
+        open={fileError.open}
+        onOpenChange={(open) => setFileError((e) => ({ ...e, open }))}
+        title="Couldn't open this file"
+        role="alertdialog"
+      >
+        <p className="text-ink-2 m-0 text-sm leading-normal">{fileError.message}</p>
+        <DialogFooter>
+          <Button
+            size="lg"
+            variant="primary"
+            autoFocus
+            onClick={() => setFileError((e) => ({ ...e, open: false }))}
+          >
+            OK
+          </Button>
+        </DialogFooter>
+      </Dialog>
     </header>
   );
 }
