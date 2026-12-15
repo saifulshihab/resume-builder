@@ -1,6 +1,7 @@
 "use client";
 
 import { Menu as BaseMenu } from "@base-ui/react/menu";
+import { Check } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
@@ -50,6 +51,11 @@ export function MenuPopup({
   );
 }
 
+const itemClass = cn(
+  "flex min-h-9 w-full items-center gap-2 rounded-sm px-2.5 text-left text-sm outline-none select-none [&_svg]:size-4 [&_svg]:shrink-0",
+  "data-[highlighted]:bg-menu-hover data-[disabled]:cursor-not-allowed data-[disabled]:opacity-45"
+);
+
 export function MenuItem({
   className,
   tone = "default",
@@ -57,14 +63,46 @@ export function MenuItem({
 }: ComponentProps<typeof BaseMenu.Item> & { tone?: "default" | "danger" }) {
   return (
     <BaseMenu.Item
-      className={cn(
-        "flex min-h-9 w-full items-center gap-2 rounded-sm px-2.5 text-left text-sm outline-none select-none [&_svg]:size-4 [&_svg]:shrink-0",
-        "data-[highlighted]:bg-menu-hover data-[disabled]:cursor-not-allowed data-[disabled]:opacity-45",
-        tone === "danger" ? "text-danger" : "text-ink",
-        className
-      )}
+      className={cn(itemClass, tone === "danger" ? "text-danger" : "text-ink", className)}
       {...props}
     />
+  );
+}
+
+export const MenuGroup = BaseMenu.Group;
+
+export function MenuGroupLabel({
+  className,
+  ...props
+}: ComponentProps<typeof BaseMenu.GroupLabel>) {
+  return (
+    <BaseMenu.GroupLabel
+      className={cn("text-muted px-2.5 pt-1.5 pb-1 text-xs font-semibold", className)}
+      {...props}
+    />
+  );
+}
+
+/** Pick one of several options; `value` and `onValueChange` go on the group. */
+export const MenuRadioGroup = BaseMenu.RadioGroup;
+
+/** An option in a `MenuRadioGroup`, with a check mark when selected. Closes the menu when picked. */
+export function MenuRadioItem({
+  className,
+  children,
+  ...props
+}: ComponentProps<typeof BaseMenu.RadioItem>) {
+  return (
+    <BaseMenu.RadioItem
+      closeOnClick
+      className={cn(itemClass, "text-ink relative pl-8", className)}
+      {...props}
+    >
+      <BaseMenu.RadioItemIndicator className="absolute left-2.5 flex">
+        <Check aria-hidden />
+      </BaseMenu.RadioItemIndicator>
+      {children}
+    </BaseMenu.RadioItem>
   );
 }
 

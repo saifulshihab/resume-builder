@@ -12,13 +12,21 @@ import {
   type Dispatch,
   type ReactNode,
 } from "react";
-import { SAMPLE_RESUME, parseResume, type ResumeAction } from "@/lib/resume-reducer";
-import { createHistory, historyReducer } from "@/lib/resume-history";
+import { newId } from "@/lib/resume-format";
+import { activeMeta, initialLibrary, libraryReducer } from "@/lib/resume-library";
+import { EMPTY_RESUME, type ResumeAction } from "@/lib/resume-reducer";
+import {
+  cleanName,
+  deleteResume as deleteStoredResume,
+  loadLibrary,
+  memoryStorage,
+  readResume,
+  saveActiveId,
+  saveResume,
+  type KeyValueStorage,
+  type ResumeMeta,
+} from "@/lib/resume-storage";
 import type { ResumeData } from "@/types/resume";
-
-const STORAGE_KEY = "resume-builder:resume:v2";
-/** Fixed-section format; read once, migrated, then removed. */
-const LEGACY_STORAGE_KEY = "resume-builder:resume:v1";
 
 interface ResumeContextValue {
   resume: ResumeData;
@@ -30,20 +38,35 @@ interface ResumeContextValue {
   canRedo: boolean;
 }
 
-const ResumeContext = createContext<ResumeContextValue | null>(null);
+interface LibraryContextValue {
+  /** Oldest first. */
+  resumes: ResumeMeta[];
+  active: ResumeMeta;
+  openResume: (id: string) => void;
+  /** Adds a resume and opens it: blank, or a copy of the open one. */
+  createResume: (name: string, from: "blank" | "copy") => void;
+  renameResume: (id: string, name: string) => void;
+  /** Does nothing for the last remaining resume. */
+  deleteResume: (id: string) => void;
+}
 
-function readStoredResume(): ResumeData | null {
+const ResumeContext = createContext<ResumeContextValue | null>(null);
+const LibraryContext = createContext<LibraryContextValue | null>(null);
+
+function browserStorage(): KeyValueStorage {
   try {
-    const stored =
-      window.localStorage.getItem(STORAGE_KEY) ?? window.localStorage.getItem(LEGACY_STORAGE_KEY);
-    return stored ? parseResume(JSON.parse(stored)) : null;
+    const storage = window.localStorage;
+    void storage.length; // Throws when storage is blocked.
+    return storage;
   } catch {
-    // Storage disabled (private mode, blocked cookies) or corrupt JSON.
-    return null;
+    // Private mode or blocked cookies: work in memory for this visit.
+    return memoryStorage();
   }
 }
 
 /**
+ * Holds the user's resumes and the open one's undo history.
+ *
  * @param persist Save edits to localStorage and restore them on the next
  *   visit. Disable for read-only demos such as the landing page showcase.
  */
@@ -54,58 +77,124 @@ export function ResumeProvider({
   children: ReactNode;
   persist?: boolean;
 }) {
-  const [history, dispatchHistory] = useReducer(historyReducer, SAMPLE_RESUME, createHistory);
-  const resume = history.present;
-  // The time is read here, not in the reducer, which must stay pure.
-  const dispatch = useCallback(
-    (action: ResumeAction) => dispatchHistory({ type: "APPLY", action, at: Date.now() }),
-    []
-  );
-  const undo = useCallback(() => dispatchHistory({ type: "UNDO" }), []);
-  const redo = useCallback(() => dispatchHistory({ type: "REDO" }), []);
-  // undefined: storage not read yet. ResumeData: restored, waiting for it to
-  // reach state. null: in sync, save every change.
-  const pendingRestore = useRef<ResumeData | null | undefined>(undefined);
+  const [state, dispatchLibrary] = useReducer(libraryReducer, undefined, initialLibrary);
+  // Set once storage has been read; window doesn't exist while prerendering.
+  const storageRef = useRef<KeyValueStorage | null>(null);
+  const resume = state.history.present;
+  const active = activeMeta(state);
 
   // Pages are prerendered, so storage can only be read after hydration.
   // A layout effect applies it before the first paint, avoiding a flash of
   // the sample resume.
   useLayoutEffect(() => {
-    if (!persist) return;
-    const stored = readStoredResume();
-    pendingRestore.current = stored;
-    // Not an undo step: undo shouldn't bring back the sample.
-    if (stored) dispatchHistory({ type: "RESET", payload: stored });
+    const storage = persist ? browserStorage() : memoryStorage();
+    storageRef.current = storage;
+    dispatchLibrary({
+      type: "RESTORE",
+      payload: loadLibrary(storage, { newId, now: Date.now() }),
+    });
   }, [persist]);
 
+  // Only the open resume changes, so only it is written.
   useEffect(() => {
-    if (!persist || pendingRestore.current === undefined) return;
-    if (pendingRestore.current) {
-      // Don't overwrite storage with the pre-restore render's state.
-      if (resume !== pendingRestore.current) return;
-      // Restored: fall through and save once, which writes migrated data in
-      // the current format.
-      pendingRestore.current = null;
-    }
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(resume));
-      window.localStorage.removeItem(LEGACY_STORAGE_KEY);
-    } catch {
-      // Quota exceeded or storage unavailable: keep working in memory.
-    }
-  }, [persist, resume]);
+    const storage = storageRef.current;
+    if (!state.ready || !storage) return;
+    saveResume(storage, { ...active, resume });
+  }, [state.ready, active, resume]);
 
-  const canUndo = history.past.length > 0;
-  const canRedo = history.future.length > 0;
-  const value = useMemo(
+  useEffect(() => {
+    const storage = storageRef.current;
+    if (state.ready && storage) saveActiveId(storage, state.activeId);
+  }, [state.ready, state.activeId]);
+
+  // The time is read here, not in the reducers, which must stay pure.
+  const dispatch = useCallback(
+    (action: ResumeAction) =>
+      dispatchLibrary({
+        type: "EDIT",
+        payload: { type: "APPLY", action, at: Date.now() },
+        at: Date.now(),
+      }),
+    []
+  );
+  const undo = useCallback(
+    () => dispatchLibrary({ type: "EDIT", payload: { type: "UNDO" }, at: Date.now() }),
+    []
+  );
+  const redo = useCallback(
+    () => dispatchLibrary({ type: "EDIT", payload: { type: "REDO" }, at: Date.now() }),
+    []
+  );
+
+  const canUndo = state.history.past.length > 0;
+  const canRedo = state.history.future.length > 0;
+  const resumeValue = useMemo(
     () => ({ resume, dispatch, undo, redo, canUndo, canRedo }),
     [resume, dispatch, undo, redo, canUndo, canRedo]
   );
-  return <ResumeContext.Provider value={value}>{children}</ResumeContext.Provider>;
+
+  const libraryValue = useMemo((): LibraryContextValue => {
+    const storage = () => storageRef.current ?? memoryStorage();
+    const savedContent = (id: string) => readResume(storage(), id)?.resume ?? EMPTY_RESUME;
+
+    return {
+      resumes: state.resumes,
+      active,
+      openResume(id) {
+        if (id === state.activeId) return;
+        dispatchLibrary({ type: "OPEN", payload: { id, resume: savedContent(id) } });
+      },
+      createResume(name, from) {
+        const now = Date.now();
+        dispatchLibrary({
+          type: "CREATE",
+          payload: {
+            id: newId(),
+            name: cleanName(name),
+            createdAt: now,
+            updatedAt: now,
+            resume: from === "copy" ? resume : EMPTY_RESUME,
+          },
+        });
+      },
+      renameResume(id, name) {
+        const clean = cleanName(name);
+        dispatchLibrary({ type: "RENAME", payload: { id, name: clean } });
+        // The open resume is saved by the effect above; others are saved here.
+        if (id !== state.activeId) {
+          const stored = readResume(storage(), id);
+          if (stored) saveResume(storage(), { ...stored, name: clean });
+        }
+      },
+      deleteResume(id) {
+        const others = state.resumes.filter((r) => r.id !== id);
+        if (others.length === 0) return;
+        // Deleting the open resume opens the most recently edited of the rest.
+        const next = others.reduce((a, b) => (b.updatedAt > a.updatedAt ? b : a));
+        deleteStoredResume(storage(), id);
+        dispatchLibrary({
+          type: "DELETE",
+          payload: { id, next: { id: next.id, resume: savedContent(next.id) } },
+        });
+      },
+    };
+  }, [state.resumes, state.activeId, active, resume]);
+
+  return (
+    <LibraryContext.Provider value={libraryValue}>
+      <ResumeContext.Provider value={resumeValue}>{children}</ResumeContext.Provider>
+    </LibraryContext.Provider>
+  );
 }
 
 export function useResume() {
   const ctx = useContext(ResumeContext);
   if (!ctx) throw new Error("useResume must be used within a ResumeProvider");
+  return ctx;
+}
+
+export function useResumeLibrary() {
+  const ctx = useContext(LibraryContext);
+  if (!ctx) throw new Error("useResumeLibrary must be used within a ResumeProvider");
   return ctx;
 }

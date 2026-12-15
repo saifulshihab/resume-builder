@@ -1,0 +1,128 @@
+/**
+ * The user's resumes: their names, which one is open, and the open one's undo
+ * history. Pure like the other reducers: callers create ids, read the time
+ * and load content from storage, then pass them in.
+ */
+import {
+  createHistory,
+  historyReducer,
+  type HistoryAction,
+  type ResumeHistory,
+} from "@/lib/resume-history";
+import { SAMPLE_RESUME } from "@/lib/resume-reducer";
+import { DEFAULT_NAME, type ResumeMeta, type StoredResume } from "@/lib/resume-storage";
+import type { ResumeData } from "@/types/resume";
+
+export interface LibraryState {
+  /** False until saved resumes have been read; nothing is saved before. */
+  ready: boolean;
+  /** Oldest first. Never empty. */
+  resumes: ResumeMeta[];
+  activeId: string;
+  /** The open resume. */
+  history: ResumeHistory;
+  /** Undo histories of other resumes opened during this visit. */
+  stashed: Record<string, ResumeHistory>;
+}
+
+export type LibraryAction =
+  | { type: "RESTORE"; payload: { resumes: ResumeMeta[]; active: StoredResume } }
+  /** An edit, undo or redo in the open resume. */
+  | { type: "EDIT"; payload: Exclude<HistoryAction, { type: "RESET" }>; at: number }
+  /** Switches resume. `resume` is its saved content, used unless it has a history from this visit. */
+  | { type: "OPEN"; payload: { id: string; resume: ResumeData } }
+  /** Adds a resume (blank, a copy, …) and opens it. */
+  | { type: "CREATE"; payload: StoredResume }
+  | { type: "RENAME"; payload: { id: string; name: string } }
+  /** Removes a resume. Deleting the open one opens `next`. */
+  | { type: "DELETE"; payload: { id: string; next: { id: string; resume: ResumeData } } };
+
+export function initialLibrary(): LibraryState {
+  return {
+    ready: false,
+    resumes: [{ id: "initial", name: DEFAULT_NAME, createdAt: 0, updatedAt: 0 }],
+    activeId: "initial",
+    history: createHistory(SAMPLE_RESUME),
+    stashed: {},
+  };
+}
+
+function without<T>(record: Record<string, T>, key: string): Record<string, T> {
+  const copy = { ...record };
+  delete copy[key];
+  return copy;
+}
+
+function open(state: LibraryState, id: string, resume: ResumeData): LibraryState {
+  if (id === state.activeId) return state;
+  return {
+    ...state,
+    activeId: id,
+    history: state.stashed[id] ?? createHistory(resume),
+    stashed: { ...without(state.stashed, id), [state.activeId]: state.history },
+  };
+}
+
+export function libraryReducer(state: LibraryState, action: LibraryAction): LibraryState {
+  switch (action.type) {
+    case "RESTORE": {
+      const { resumes, active } = action.payload;
+      return {
+        ready: true,
+        resumes,
+        activeId: active.id,
+        history: createHistory(active.resume),
+        stashed: {},
+      };
+    }
+    case "EDIT": {
+      const history = historyReducer(state.history, action.payload);
+      if (history === state.history) return state;
+      const changed = history.present !== state.history.present;
+      return {
+        ...state,
+        history,
+        resumes: changed
+          ? state.resumes.map((r) => (r.id === state.activeId ? { ...r, updatedAt: action.at } : r))
+          : state.resumes,
+      };
+    }
+    case "OPEN": {
+      const { id, resume } = action.payload;
+      if (!state.resumes.some((r) => r.id === id)) return state;
+      return open(state, id, resume);
+    }
+    case "CREATE": {
+      const { resume, ...meta } = action.payload;
+      if (state.resumes.some((r) => r.id === meta.id)) return state;
+      return open({ ...state, resumes: [...state.resumes, meta] }, meta.id, resume);
+    }
+    case "RENAME": {
+      const { id, name } = action.payload;
+      return {
+        ...state,
+        resumes: state.resumes.map((r) => (r.id === id ? { ...r, name } : r)),
+      };
+    }
+    case "DELETE": {
+      const { id, next } = action.payload;
+      const resumes = state.resumes.filter((r) => r.id !== id);
+      if (resumes.length === state.resumes.length || resumes.length === 0) return state;
+      const stashed = without(state.stashed, id);
+      if (id !== state.activeId) return { ...state, resumes, stashed };
+      if (!resumes.some((r) => r.id === next.id)) return state;
+      return {
+        ...state,
+        resumes,
+        activeId: next.id,
+        history: stashed[next.id] ?? createHistory(next.resume),
+        stashed: without(stashed, next.id),
+      };
+    }
+    default:
+      return state;
+  }
+}
+
+export const activeMeta = (state: LibraryState) =>
+  state.resumes.find((r) => r.id === state.activeId) ?? state.resumes[0];

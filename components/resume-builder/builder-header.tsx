@@ -31,6 +31,7 @@ import {
   type FileFormat,
 } from "@/lib/resume-file";
 import type { ResumeData } from "@/types/resume";
+import { ResumeSwitcher } from "./resume-switcher";
 import { useIsApple } from "./undo-shortcuts";
 
 type Confirm = "sample" | "clear" | "open-file" | null;
@@ -96,9 +97,17 @@ export function BuilderHeader() {
         <span className="bg-accent flex size-7 items-center justify-center rounded-md text-white">
           <FileText className="size-4" aria-hidden />
         </span>
-        <span className="text-sm font-semibold tracking-tight">Resume Builder</span>
+        <span className="sr-only text-sm font-semibold tracking-tight md:not-sr-only">
+          Resume Builder
+        </span>
       </Link>
-      <span className="text-muted hidden items-center gap-1.5 text-xs md:flex">
+      <span className="text-line-strong -mx-1.5 hidden text-lg font-light md:block" aria-hidden>
+        /
+      </span>
+      <div className="-ml-1.5 min-w-0">
+        <ResumeSwitcher />
+      </div>
+      <span className="text-muted hidden shrink-0 items-center gap-1.5 text-xs xl:flex">
         <CloudCheck className="text-success size-3.5" aria-hidden />
         Saved in this browser
       </span>

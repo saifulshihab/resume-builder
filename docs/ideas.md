@@ -20,9 +20,12 @@ Effort in brackets: S = a day or less, M = a few days, L = a week or more (rough
       Ctrl/Cmd+Z and Shift+Ctrl/Cmd+Z plus header buttons.
   - Shipped: `lib/resume-history.ts`, header buttons and shortcuts (also Ctrl+Y). History lives in memory
     only, so it's lost on reload; "Load sample", "Clear all" and "Open file" can now be undone.
-- [ ] **3. Several resumes** (M). List, create, duplicate, rename and delete, so people can tailor one per job.
+- [x] **3. Several resumes** (M). List, create, duplicate, rename and delete, so people can tailor one per job.
   - Changes the saved shape: bump `STORAGE_KEY`, read the old key, convert in `parseResume`, add a migration
     test (see AGENTS.md).
+  - Shipped: a resume menu in the header (switch, new, duplicate, rename, delete). Storage moved to one key
+    per resume (`lib/resume-storage.ts`), so tabs editing different resumes don't overwrite each other; the
+    old single-resume key is migrated to "My resume". Undo history is kept per resume for the visit.
 
 ## Layout and styling
 

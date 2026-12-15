@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   formatDate,
+  formatEdited,
   formatDateRange,
   newId,
   parseDescription,
@@ -85,5 +86,19 @@ describe("newId", () => {
   it("returns unique ids", () => {
     const ids = new Set(Array.from({ length: 1000 }, newId));
     expect(ids.size).toBe(1000);
+  });
+});
+
+describe("formatEdited", () => {
+  const now = new Date(2026, 11, 15, 12).getTime();
+  const ago = (ms: number) => formatEdited(now - ms, now);
+  it("describes how long ago a resume was edited", () => {
+    expect(ago(10_000)).toBe("Edited just now");
+    expect(ago(5 * 60_000)).toBe("Edited 5 minutes ago");
+    expect(ago(3 * 3_600_000)).toBe("Edited 3 hours ago");
+    expect(ago(30 * 3_600_000)).toBe("Edited yesterday");
+    expect(ago(3 * 86_400_000)).toBe("Edited 3 days ago");
+    expect(formatEdited(new Date(2026, 2, 3).getTime(), now)).toBe("Edited Mar 3, 2026");
+    expect(formatEdited(0, now)).toBe("");
   });
 });

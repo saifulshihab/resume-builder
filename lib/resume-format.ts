@@ -65,3 +65,24 @@ export function newId(): string {
   }
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
+
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+
+/** "Edited just now", "Edited 5 minutes ago", "Edited yesterday", "Edited Mar 3, 2026". */
+export function formatEdited(time: number, now: number): string {
+  if (!time) return "";
+  const ago = Math.max(0, now - time);
+  const relative = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+  if (ago < MINUTE) return "Edited just now";
+  if (ago < HOUR) return `Edited ${relative.format(-Math.floor(ago / MINUTE), "minute")}`;
+  if (ago < DAY) return `Edited ${relative.format(-Math.floor(ago / HOUR), "hour")}`;
+  if (ago < 7 * DAY) return `Edited ${relative.format(-Math.floor(ago / DAY), "day")}`;
+  const date = new Date(time).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+  return `Edited ${date}`;
+}

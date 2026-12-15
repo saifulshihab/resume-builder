@@ -15,7 +15,7 @@ export function Dialog({
   title,
   children,
   width = "max-w-[440px]",
-  role,
+  role = "dialog",
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;

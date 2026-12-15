@@ -18,6 +18,11 @@ export const FAQS: { question: string; answer: string }[] = [
       "Only in your own browser, on your device. Its content is never uploaded to a server. Clearing your browser data removes it, and it won't appear in another browser or device. To keep a copy or move it, choose “Save as file” in the builder's menu and open that file later with “Open file”.",
   },
   {
+    question: "Can I keep different versions of my resume for different jobs?",
+    answer:
+      "Yes. Use the resume menu at the top of the builder to create a new resume, duplicate one to tailor it for a job, rename it and switch between them. All of them stay in your browser.",
+  },
+  {
     question: "How do I download my resume as a PDF?",
     answer:
       "Click “Download PDF” and choose “Save as PDF” in the print dialog. The PDF contains real, selectable text on A4 pages.",

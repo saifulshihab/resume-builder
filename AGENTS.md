@@ -30,7 +30,9 @@ check the generated PDF (see "PDF output").
 - `lib/sections.ts` — section types and their fields. **Single source of truth**: editor forms, blank
   entries and stored-data validation are generated from it.
 - `lib/resume-reducer.ts` — state transitions, sample/empty resumes, `parseResume` (validation + migration).
-- `context/resume-context.tsx` — provider and `localStorage` persistence.
+- `context/resume-context.tsx` — provider: `useResume()` (the open resume) and `useResumeLibrary()` (all resumes).
+- `lib/resume-storage.ts` — `localStorage` layout: one key per resume plus the open one's id; migrates the old
+  single-resume keys. `lib/resume-library.ts` — reducer for the list of resumes and the open one's history.
 - `lib/resume-history.ts` — undo/redo around `resumeReducer`. Every dispatched action is undoable; text edits
   to the same field are grouped by `editGroup`. Restoring saved data uses `RESET`, which isn't an undo step.
 - `lib/resume-file.ts` — "Save as file" / "Open file" (own format = the stored shape); `lib/json-resume.ts` —
@@ -61,9 +63,11 @@ fields to `SECTION_DEFS` in `lib/sections.ts`, an icon in `editor/section-icons.
 **Reducer purity.** React may run reducers twice. Never generate ids or read time inside the reducer; the
 caller creates ids with `newId()` and passes them in the action payload.
 
-**Saved data is user data.** Resumes in `localStorage` must keep loading after every release. If the stored
-shape changes: bump `STORAGE_KEY`, read the old key, convert it in `parseResume`, and add a migration test
-(see the v1 → v2 migration). Never drop fields users may have filled in.
+**Saved data is user data.** Resumes in `localStorage` must keep loading after every release. If a resume's
+shape changes, convert the old shape in `parseResume` and add a migration test (see the v1 → v2 migration);
+every stored resume and opened file goes through it. If the storage layout changes, bump the key prefix in
+`lib/resume-storage.ts` and migrate the old keys in `loadLibrary`, removing them only after the new copy is
+saved (see the single-resume → v3 migration). Never drop fields users may have filled in.
 
 **Drag and drop.** Use `SortableList` / `useSortableItem` / `DragHandle` from `editor/sortable.tsx`. Only the
 handle starts a drag; keep the "Move up/down" menu actions as the keyboard/non-drag alternative.
