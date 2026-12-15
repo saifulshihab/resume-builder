@@ -1,11 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { EMPTY_RESUME, SAMPLE_RESUME } from "./resume-reducer";
-import { readResumeFile, resumeFileName, serializeResume } from "./resume-file";
+import { readResumeFile, resumeFileName, resumeToOpen, serializeResume } from "./resume-file";
 
 describe("serializeResume / readResumeFile", () => {
   it("round-trips the app's own format without loss", () => {
     const result = readResumeFile(serializeResume(SAMPLE_RESUME, "resume-builder"));
-    expect(result).toEqual({ ok: true, format: "resume-builder", resume: SAMPLE_RESUME });
+    expect(result).toEqual({
+      ok: true,
+      format: "resume-builder",
+      resume: SAMPLE_RESUME,
+      hasTemplate: true,
+      hasStyle: true,
+    });
   });
 
   it("keeps hidden sections, renamed headings and section order", () => {
@@ -45,6 +51,37 @@ describe("serializeResume / readResumeFile", () => {
       expect(result.ok, text).toBe(false);
       expect(!result.ok && result.error).toMatch(/Resume Builder/);
     }
+  });
+});
+
+describe("resumeToOpen", () => {
+  const current = {
+    ...EMPTY_RESUME,
+    template: "modern" as const,
+    style: { ...EMPTY_RESUME.style, accent: "teal" as const, paper: "letter" as const },
+  };
+  const open = (data: unknown) => {
+    const result = readResumeFile(JSON.stringify(data));
+    if (!result.ok) throw new Error(result.error);
+    return resumeToOpen(result, current);
+  };
+
+  it("keeps the current design for files without one", () => {
+    const fromJsonResume = open({ basics: { name: "Ada" } });
+    expect(fromJsonResume.personalInfo.name).toBe("Ada");
+    expect(fromJsonResume).toMatchObject({ template: "modern", style: current.style });
+
+    // Saved before templates and style options existed.
+    const old = { version: 2, personalInfo: SAMPLE_RESUME.personalInfo, sections: [] };
+    expect(open(old)).toMatchObject({ template: "modern", style: current.style });
+  });
+
+  it("uses the design saved in the file", () => {
+    const saved = { ...SAMPLE_RESUME, template: "compact", style: { font: "carlito" } };
+    expect(open(saved)).toMatchObject({
+      template: "compact",
+      style: { ...SAMPLE_RESUME.style, font: "carlito" },
+    });
   });
 });
 

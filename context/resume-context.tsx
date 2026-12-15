@@ -142,7 +142,17 @@ export function ResumeProvider({
       active,
       openResume(id) {
         if (id === state.activeId) return;
-        dispatchLibrary({ type: "OPEN", payload: { id, resume: savedContent(id) } });
+        const saved = readResume(storage(), id);
+        if (saved) {
+          dispatchLibrary({ type: "OPEN", payload: saved });
+          return;
+        }
+        // Deleted in another tab since this one listed it. Opening it would
+        // save it again (blank, or from this tab's history), so drop it.
+        dispatchLibrary({
+          type: "DELETE",
+          payload: { id, next: { id: state.activeId, resume } },
+        });
       },
       createResume(name, from) {
         const now = Date.now();

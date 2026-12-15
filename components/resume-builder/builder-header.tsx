@@ -27,19 +27,18 @@ import {
   MAX_FILE_BYTES,
   readResumeFile,
   resumeFileName,
+  resumeToOpen,
   serializeResume,
   type FileFormat,
+  type OpenedResume,
 } from "@/lib/resume-file";
-import type { ResumeData } from "@/types/resume";
 import { ResumeSwitcher } from "./resume-switcher";
 import { useIsApple } from "./undo-shortcuts";
 
 type Confirm = "sample" | "clear" | "open-file" | null;
 
-interface OpenedFile {
+interface OpenedFile extends OpenedResume {
   name: string;
-  format: FileFormat;
-  resume: ResumeData;
 }
 
 export function BuilderHeader() {
@@ -84,7 +83,7 @@ export function BuilderHeader() {
       showError(result.error);
       return;
     }
-    setOpenedFile({ name: file.name, format: result.format, resume: result.resume });
+    setOpenedFile({ ...result, name: file.name });
     setConfirm("open-file");
   }
 
@@ -209,7 +208,9 @@ export function BuilderHeader() {
           </>
         }
         confirmLabel="Replace"
-        onConfirm={() => openedFile && dispatch({ type: "LOAD", payload: openedFile.resume })}
+        onConfirm={() =>
+          openedFile && dispatch({ type: "LOAD", payload: resumeToOpen(openedFile, resume) })
+        }
       />
       <Dialog
         open={fileError.open}

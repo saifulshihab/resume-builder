@@ -28,9 +28,15 @@ export function resumeFileName(name: string, format: FileFormat): string {
   return format === "json-resume" ? `${base} (JSON Resume).json` : `${base}.json`;
 }
 
-export type ReadResult =
-  | { ok: true; resume: ResumeData; format: FileFormat }
-  | { ok: false; error: string };
+export interface OpenedResume {
+  resume: ResumeData;
+  format: FileFormat;
+  /** Whether the file sets these; JSON Resume files and older files don't. */
+  hasTemplate: boolean;
+  hasStyle: boolean;
+}
+
+export type ReadResult = ({ ok: true } & OpenedResume) | { ok: false; error: string };
 
 const WRONG_FILE =
   "Choose a file saved from Resume Builder (“Save as file”) or a JSON Resume file (resume.json).";
@@ -58,5 +64,19 @@ export function readResumeFile(text: string): ReadResult {
       : null;
 
   if (!resume) return { ok: false, error: `This file doesn't contain a resume. ${WRONG_FILE}` };
-  return { ok: true, resume, format };
+  const has = (key: string) => ownFormat && key in (raw as object);
+  return { ok: true, resume, format, hasTemplate: has("template"), hasStyle: has("style") };
+}
+
+/**
+ * The resume to load from an opened file. Where the file has no template or
+ * style, the current ones are kept rather than reset to the defaults, as
+ * "Load sample" and "Clear all" do.
+ */
+export function resumeToOpen(opened: OpenedResume, current: ResumeData): ResumeData {
+  return {
+    ...opened.resume,
+    template: opened.hasTemplate ? opened.resume.template : current.template,
+    style: opened.hasStyle ? opened.resume.style : current.style,
+  };
 }

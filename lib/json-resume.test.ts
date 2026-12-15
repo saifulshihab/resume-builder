@@ -152,6 +152,32 @@ describe("fromJsonResume", () => {
     ]);
   });
 
+  it("keeps fields that have no place of their own in the description", () => {
+    const resume = load({
+      work: [
+        {
+          name: "Acme",
+          description: "Fintech startup",
+          url: "https://acme.com",
+          summary: "Built things.",
+          highlights: ["Shipped"],
+        },
+      ],
+      projects: [
+        { name: "Engine", roles: ["Lead"], entity: "Acme", type: "application", keywords: ["Go"] },
+      ],
+      awards: [{ title: "Prize", url: "https://prize.org" }],
+    });
+    expect(items(resume, "experience")[0].description).toBe(
+      "Fintech startup\nBuilt things.\n- Shipped\nacme.com"
+    );
+    expect(items(resume, "projects")[0]).toMatchObject({
+      role: "Lead · Acme",
+      description: "Keywords: Go\nType: application",
+    });
+    expect(items(resume, "custom")[0]).toMatchObject({ description: "prize.org" });
+  });
+
   it("tolerates missing and mistyped values", () => {
     const resume = load({ basics: { name: 42, profiles: "nope" }, work: [null, "x", {}] });
     expect(resume.personalInfo.name).toBe("42");

@@ -7,9 +7,11 @@ import type { ResumeStyle, TemplateId } from "@/types/resume";
  * accent colour. The live preview shows the real thing.
  */
 
-const TEXT = "#c9c5c1";
-const STRONG = "#8f8984";
-const RULE = "#e2dfdc";
+// App UI, so design tokens rather than the paper's fixed colours. The accent
+// passed in is the resume's own colour, as on the paper.
+const TEXT = "var(--color-line-strong)";
+const STRONG = "var(--color-faint)";
+const RULE = "var(--color-line)";
 
 function Bar({
   width,
@@ -46,7 +48,7 @@ function Lines({ count, gap }: { count: number; gap: number }) {
 export function TemplateThumbnail({ template, accent }: { template: TemplateId; accent: string }) {
   // Fixed sheet shape: overflow is clipped so every thumbnail is the same size.
   const sheet =
-    "flex aspect-[210/297] min-h-0 w-full flex-col overflow-hidden bg-white p-[11%] shadow-sm";
+    "flex aspect-[210/297] min-h-0 w-full flex-col overflow-hidden bg-canvas p-[11%] shadow-sm";
 
   if (template === "compact") {
     return (

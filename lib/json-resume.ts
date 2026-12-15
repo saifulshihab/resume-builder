@@ -5,7 +5,10 @@
  * The mapping is best effort; the app's own file format is the lossless one.
  * - Import: JSON Resume sections the app has no type for (volunteer, awards,
  *   publications, interests, references, other profiles) become custom
- *   sections rather than being dropped.
+ *   sections, and fields an entry has no place for (company description and
+ *   link, project keywords…) are added to its description, rather than being
+ *   dropped. Only the photo (`basics.image`) is left out: there is no photo
+ *   field yet.
  * - Export: the schema allows extra properties, so fields it has no place for
  *   (education details and location, custom sections) are written as extra
  *   properties that this importer reads back.
@@ -92,6 +95,9 @@ function importDescription(...parts: unknown[]): string {
 
 const join = (separator: string, ...parts: string[]) => parts.filter(Boolean).join(separator);
 
+/** "Keywords: Go, Redis", or nothing when the value is empty. */
+const labelled = (label: string, value: string) => (value ? `${label}: ${value}` : "");
+
 function importProfiles(basics: Raw) {
   let linkedin = "";
   let github = "";
@@ -153,7 +159,8 @@ export function fromJsonResume(raw: Raw): unknown {
       endDate: importDate(w.endDate),
       // JSON Resume marks a current role by leaving out the end date.
       current: !str(w.endDate) && !!str(w.startDate),
-      description: importDescription(w.summary, w.highlights),
+      // `description` describes the company; the role's text is `summary`.
+      description: importDescription(w.description, w.summary, w.highlights, importLink(w.url)),
     })
   );
 
@@ -166,7 +173,7 @@ export function fromJsonResume(raw: Raw): unknown {
       startDate: importDate(e.startDate),
       endDate: importDate(e.endDate),
       gpa: str(e.score ?? e.gpa),
-      description: importDescription(e.summary, e.highlights, e.courses),
+      description: importDescription(e.summary, e.highlights, e.courses, importLink(e.url)),
     })
   );
 
@@ -181,11 +188,20 @@ export function fromJsonResume(raw: Raw): unknown {
   const projects = records(raw.projects).map(
     (p): Partial<ProjectItem> => ({
       name: str(p.name),
-      role: Array.isArray(p.roles) ? strings(p.roles).join(", ") : str(p.roles),
+      role: join(
+        " · ",
+        Array.isArray(p.roles) ? strings(p.roles).join(", ") : str(p.roles),
+        str(p.entity)
+      ),
       url: importLink(p.url),
       startDate: importDate(p.startDate),
       endDate: importDate(p.endDate),
-      description: importDescription(p.description ?? p.summary, p.highlights),
+      description: importDescription(
+        p.description ?? p.summary,
+        p.highlights,
+        labelled("Keywords", strings(p.keywords).join(", ")),
+        labelled("Type", str(p.type))
+      ),
     })
   );
 
@@ -218,7 +234,7 @@ export function fromJsonResume(raw: Raw): unknown {
         subtitle: str(v.organization),
         startDate: importDate(v.startDate),
         endDate: importDate(v.endDate),
-        description: importDescription(v.summary, v.highlights),
+        description: importDescription(v.summary, v.highlights, importLink(v.url)),
       }))
     ),
     custom(
@@ -227,7 +243,7 @@ export function fromJsonResume(raw: Raw): unknown {
         title: str(a.title),
         subtitle: str(a.awarder),
         startDate: importDate(a.date),
-        description: str(a.summary),
+        description: importDescription(a.summary, importLink(a.url)),
       }))
     ),
     custom(

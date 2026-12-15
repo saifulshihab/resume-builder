@@ -55,21 +55,39 @@ describe("libraryReducer", () => {
 
   it("switches resumes and keeps each one's undo history for the visit", () => {
     const edited = run(restored, typeName("Ann", 500));
-    const onB = run(edited, { type: "OPEN", payload: { id: "b", resume: named("B") } });
+    const onB = run(edited, { type: "OPEN", payload: { ...meta("b"), resume: named("B") } });
     expect(onB.activeId).toBe("b");
     expect(name(onB)).toBe("B");
     expect(onB.history.past).toEqual([]);
 
-    const backOnA = run(onB, { type: "OPEN", payload: { id: "a", resume: named("stale") } });
+    const backOnA = run(onB, { type: "OPEN", payload: { ...meta("a"), resume: named("stale") } });
     expect(name(backOnA)).toBe("Ann");
     expect(name(run(backOnA, undo))).toBe("A");
   });
 
+  it("drops the kept history when another tab saved the resume since", () => {
+    const edited = run(restored, typeName("Ann", 500));
+    const onB = run(edited, { type: "OPEN", payload: { ...meta("b"), resume: named("B") } });
+
+    // Saved at 500 by this tab: the kept history is current and comes back.
+    const same = run(onB, { type: "OPEN", payload: { ...meta("a", 500), resume: named("Ann") } });
+    expect(same.history).toBe(edited.history);
+
+    // Saved later, by another tab: that copy opens, with no undo history.
+    const newer = run(onB, {
+      type: "OPEN",
+      payload: { ...meta("a", 900), name: "Renamed", resume: named("From tab 2") },
+    });
+    expect(name(newer)).toBe("From tab 2");
+    expect(newer.history.past).toEqual([]);
+    expect(activeMeta(newer)).toMatchObject({ name: "Renamed", updatedAt: 900 });
+  });
+
   it("ignores opening an unknown or the open resume", () => {
-    expect(run(restored, { type: "OPEN", payload: { id: "zzz", resume: EMPTY_RESUME } })).toBe(
+    expect(run(restored, { type: "OPEN", payload: { ...meta("zzz"), resume: EMPTY_RESUME } })).toBe(
       restored
     );
-    expect(run(restored, { type: "OPEN", payload: { id: "a", resume: EMPTY_RESUME } })).toBe(
+    expect(run(restored, { type: "OPEN", payload: { ...meta("a"), resume: EMPTY_RESUME } })).toBe(
       restored
     );
   });
@@ -103,8 +121,8 @@ describe("libraryReducer", () => {
   it("deletes another resume without switching", () => {
     const visitedB = run(
       restored,
-      { type: "OPEN", payload: { id: "b", resume: named("B") } },
-      { type: "OPEN", payload: { id: "a", resume: named("A") } }
+      { type: "OPEN", payload: { ...meta("b"), resume: named("B") } },
+      { type: "OPEN", payload: { ...meta("a"), resume: named("A") } }
     );
     const s = run(visitedB, {
       type: "DELETE",

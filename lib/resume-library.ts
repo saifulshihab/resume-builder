@@ -29,8 +29,11 @@ export type LibraryAction =
   | { type: "RESTORE"; payload: { resumes: ResumeMeta[]; active: StoredResume } }
   /** An edit, undo or redo in the open resume. */
   | { type: "EDIT"; payload: Exclude<HistoryAction, { type: "RESET" }>; at: number }
-  /** Switches resume. `resume` is its saved content, used unless it has a history from this visit. */
-  | { type: "OPEN"; payload: { id: string; resume: ResumeData } }
+  /**
+   * Switches to a resume, given its saved copy. Its undo history from earlier
+   * in this visit is restored, unless another tab has saved it since.
+   */
+  | { type: "OPEN"; payload: StoredResume }
   /** Adds a resume (blank, a copy, …) and opens it. */
   | { type: "CREATE"; payload: StoredResume }
   | { type: "RENAME"; payload: { id: string; name: string } }
@@ -88,9 +91,27 @@ export function libraryReducer(state: LibraryState, action: LibraryAction): Libr
       };
     }
     case "OPEN": {
-      const { id, resume } = action.payload;
-      if (!state.resumes.some((r) => r.id === id)) return state;
-      return open(state, id, resume);
+      const { resume, ...saved } = action.payload;
+      const known = state.resumes.find((r) => r.id === saved.id);
+      if (!known || saved.id === state.activeId) return state;
+      // A newer saved copy means another tab edited it: the kept history is
+      // stale, and restoring it would overwrite that tab's work.
+      const stashed =
+        saved.updatedAt > known.updatedAt ? without(state.stashed, saved.id) : state.stashed;
+      return open(
+        {
+          ...state,
+          stashed,
+          // The saved name may come from a rename in another tab.
+          resumes: state.resumes.map((r) =>
+            r.id === saved.id
+              ? { ...r, name: saved.name, updatedAt: Math.max(r.updatedAt, saved.updatedAt) }
+              : r
+          ),
+        },
+        saved.id,
+        resume
+      );
     }
     case "CREATE": {
       const { resume, ...meta } = action.payload;
