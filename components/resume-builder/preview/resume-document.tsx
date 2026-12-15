@@ -10,7 +10,7 @@ import {
   toTelHref,
 } from "@/lib/resume-format";
 import { pageGeometry } from "@/lib/pagination";
-import { accentOf, fontOf, paperOf, spacingOf } from "@/lib/styles";
+import { accentOf, fontOf, marginsOf, paperOf, spacingOf, textSizeOf } from "@/lib/styles";
 import { isItemEmpty } from "@/lib/sections";
 import { cn } from "@/lib/utils";
 import type {
@@ -23,8 +23,12 @@ import type {
 
 /**
  * The printable resume. The paper is as wide as the chosen sheet (A4 or US
- * Letter) with 16mm side and 14mm top/bottom padding; in print the padding
- * repeats on every page (box-decoration-clone).
+ * Letter); its padding is the page margins (16mm sides and 14mm top/bottom
+ * unless changed), which print repeats on every page (box-decoration-clone).
+ *
+ * The text size option scales the content with CSS `zoom` on an inner
+ * wrapper, so Tailwind's text sizes stay as designed and the margins and
+ * sheet are unaffected; the text still fills the full width.
  *
  * Style options reach the templates as CSS variables on the paper: `--accent`
  * (unset keeps each template's own colours), `--space` (scales the gaps) and
@@ -53,9 +57,16 @@ export function ResumeDocument({
   const paper = paperOf(resume.style);
   const accent = accentOf(resume.style).hex;
   const font = fontOf(resume.style).stack;
-  const { pageHeight, gap } = pageGeometry(paper.heightMm);
+  const margins = marginsOf(resume.style);
+  const textScale = textSizeOf(resume.style).scale;
+  const { pageHeight, gap } = pageGeometry(paper.heightMm, margins.yMm);
   const vars: Record<string, string | number> = {
     "--paper-w": `${paper.widthMm}mm`,
+    "--margin-x": `${margins.xMm}mm`,
+    "--margin-y": `${margins.yMm}mm`,
+    // globals.css divides the preview's page-break pushes by it (they are
+    // measured in paper pixels but applied inside the zoomed content).
+    "--text-scale": textScale,
     "--paper-h": `${pages * pageHeight + (pages - 1) * gap}px`,
     "--space": spacingOf(resume.style).scale,
     "--gap-header": `${look.gaps.header}rem`,
@@ -74,7 +85,7 @@ export function ResumeDocument({
       data-resume-paper
       data-paper={paper.id}
       style={{ zoom, ...(font && { fontFamily: font }), ...(vars as CSSProperties) }}
-      className="relative isolate min-h-(--paper-h) w-(--paper-w) shrink-0 px-[16mm] py-[14mm] text-[#333] print:min-h-0 print:w-full print:bg-white print:box-decoration-clone"
+      className="relative isolate min-h-(--paper-h) w-(--paper-w) shrink-0 px-(--margin-x) py-(--margin-y) text-[#333] print:min-h-0 print:w-full print:bg-white print:box-decoration-clone"
     >
       {/* globals.css sets A4; a later @page rule wins. */}
       {paper.id !== "a4" && <style>{`@page { size: ${paper.css}; margin: 0; }`}</style>}
@@ -87,15 +98,17 @@ export function ResumeDocument({
           />
         ))}
       </div>
-      <Header info={personalInfo} look={look} />
-      {visible.map((section) => (
-        <ResumeSectionBlock key={section.id} section={section} look={look} />
-      ))}
-      {isEmpty && (
-        <p className="py-16 text-center text-sm text-[#aaa] print:hidden">
-          Start filling in the editor to see your resume here.
-        </p>
-      )}
+      <div style={textScale !== 1 ? { zoom: textScale } : undefined}>
+        <Header info={personalInfo} look={look} />
+        {visible.map((section) => (
+          <ResumeSectionBlock key={section.id} section={section} look={look} />
+        ))}
+        {isEmpty && (
+          <p className="py-16 text-center text-sm text-[#aaa] print:hidden">
+            Start filling in the editor to see your resume here.
+          </p>
+        )}
+      </div>
     </article>
   );
 }

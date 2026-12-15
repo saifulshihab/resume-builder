@@ -38,7 +38,8 @@ Effort in brackets: S = a day or less, M = a few days, L = a week or more (rough
   - Shipped: Design tab options for accent colour (6 presets or the template's own),
     font (Inter, Roboto, Open Sans, IBM Plex Sans, Carlito as a Calibri look-alike, Source Serif), spacing
     (tight / normal / relaxed) and A4 or US Letter. Saved per resume; the defaults print exactly as before.
-    Idea 6 can reuse the spacing scale (`--space`).
+    Later added text size (small / normal / large) and margins (narrow / normal / wide). Idea 6 can try
+    combinations of spacing, text size and margins with `paginate()`.
 - [ ] **6. Fit to one page** (M). Tighten spacing automatically to fit one page.
   - Done already: the preview shows separate pages, breaks them like the PDF and shows the page count
     (`lib/pagination.ts`). Fitting can reuse `paginate()` to test spacing settings.

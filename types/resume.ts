@@ -117,6 +117,10 @@ export interface ResumeStyle {
   font: "inter" | "roboto" | "open-sans" | "plex-sans" | "carlito" | "source-serif";
   /** Scales the space between sections and entries. */
   spacing: "tight" | "normal" | "relaxed";
+  /** Scales the whole resume content: text, gaps and icons. */
+  textSize: "small" | "normal" | "large";
+  /** Page margins, repeated on every printed page. */
+  margins: "narrow" | "normal" | "wide";
   paper: "a4" | "letter";
 }
 

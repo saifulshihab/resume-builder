@@ -17,10 +17,10 @@ import { mmToPx, pageGeometry, paginate } from "@/lib/pagination";
  */
 export function usePagination(
   paperRef: RefObject<HTMLElement | null>,
-  { widthMm, heightMm }: { widthMm: number; heightMm: number }
+  { widthMm, heightMm, marginMm }: { widthMm: number; heightMm: number; marginMm: number }
 ): number {
   const [pages, setPages] = useState(1);
-  const geometry = useMemo(() => pageGeometry(heightMm), [heightMm]);
+  const geometry = useMemo(() => pageGeometry(heightMm, marginMm), [heightMm, marginMm]);
   const paperWidth = mmToPx(widthMm);
 
   const update = useCallback(() => {

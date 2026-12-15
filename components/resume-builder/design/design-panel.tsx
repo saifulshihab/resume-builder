@@ -5,10 +5,10 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { ChoiceGroup } from "@/components/ui/choice-group";
 import { useResume } from "@/context/resume-context";
-import { ACCENTS, FONTS, PAPERS, SPACINGS, accentOf } from "@/lib/styles";
+import { ACCENTS, FONTS, MARGINS, PAPERS, SPACINGS, TEXT_SIZES, accentOf } from "@/lib/styles";
 import { TEMPLATES } from "@/lib/templates";
 import type { ResumeStyle } from "@/types/resume";
-import { PaperIcon, SpacingIcon, TemplateThumbnail } from "./thumbnails";
+import { MarginsIcon, PaperIcon, SpacingIcon, TemplateThumbnail, TextSizeIcon } from "./thumbnails";
 
 /**
  * The Design tab: how the open resume looks. Every choice applies at once
@@ -86,6 +86,16 @@ export function DesignPanel({ onShowPreview }: { onShowPreview?: () => void }) {
       <DesignCard>
         <div className="flex flex-col gap-4">
           <ChoiceGroup
+            legend="Text size"
+            value={style.textSize}
+            onChange={(textSize) => setStyle({ textSize })}
+            options={TEXT_SIZES.map((t) => ({
+              value: t.id,
+              label: t.label,
+              icon: <TextSizeIcon size={t.id} />,
+            }))}
+          />
+          <ChoiceGroup
             legend="Spacing"
             value={style.spacing}
             onChange={(spacing) => setStyle({ spacing })}
@@ -93,6 +103,16 @@ export function DesignPanel({ onShowPreview }: { onShowPreview?: () => void }) {
               value: s.id,
               label: s.label,
               icon: <SpacingIcon spacing={s.id} />,
+            }))}
+          />
+          <ChoiceGroup
+            legend="Margins"
+            value={style.margins}
+            onChange={(margins) => setStyle({ margins })}
+            options={MARGINS.map((m) => ({
+              value: m.id,
+              label: m.label,
+              icon: <MarginsIcon margins={m.id} />,
             }))}
           />
           <ChoiceGroup

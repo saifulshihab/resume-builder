@@ -104,7 +104,7 @@ export function TemplateThumbnail({ template, accent }: { template: TemplateId; 
 
 /** Three lines with the spacing's gaps between them. */
 export function SpacingIcon({ spacing }: { spacing: ResumeStyle["spacing"] }) {
-  const gap = { tight: 2, normal: 3.5, relaxed: 5 }[spacing];
+  const gap = { tight: 2.8, normal: 3.8, relaxed: 4.8 }[spacing];
   return (
     <svg aria-hidden width="14" height="14" viewBox="0 0 14 14" className="size-3.5">
       {[0, 1, 2].map((i) => (
@@ -137,6 +137,53 @@ export function PaperIcon({ widthMm, heightMm }: { widthMm: number; heightMm: nu
         fill="none"
         stroke="currentColor"
         strokeWidth="1.2"
+      />
+    </svg>
+  );
+}
+
+/** The letter A at the option's relative size. */
+export function TextSizeIcon({ size }: { size: ResumeStyle["textSize"] }) {
+  const fontSize = { small: 10, normal: 12.5, large: 15 }[size];
+  return (
+    <svg aria-hidden width="14" height="14" viewBox="0 0 14 14" className="size-3.5">
+      <text
+        x="7"
+        y="12.5"
+        textAnchor="middle"
+        fontSize={fontSize}
+        fontWeight="600"
+        fill="currentColor"
+        fontFamily="inherit"
+      >
+        A
+      </text>
+    </svg>
+  );
+}
+
+/** A sheet with its text area inset by the margin. */
+export function MarginsIcon({ margins }: { margins: ResumeStyle["margins"] }) {
+  const inset = { narrow: 1.6, normal: 2.6, wide: 3.6 }[margins];
+  return (
+    <svg aria-hidden width="14" height="14" viewBox="0 0 14 14" className="size-3.5">
+      <rect
+        x="2"
+        y="0.6"
+        width="10"
+        height="12.8"
+        rx="1"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.2"
+      />
+      <rect
+        x={2 + inset}
+        y={0.6 + inset}
+        width={10 - 2 * inset}
+        height={12.8 - 2 * inset}
+        fill="currentColor"
+        opacity="0.45"
       />
     </svg>
   );

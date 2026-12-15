@@ -22,9 +22,12 @@ export interface PageGeometry {
   gap: number;
 }
 
-/** A sheet of `heightMm`, 14mm top/bottom padding on every page, 6mm between sheets on screen. */
-export function pageGeometry(heightMm: number): PageGeometry {
-  return { pageHeight: heightMm * PX_PER_MM, padding: 14 * PX_PER_MM, gap: 6 * PX_PER_MM };
+/**
+ * A sheet `heightMm` tall with `marginMm` top/bottom padding on every page
+ * (14mm unless the margins option changes it), 6mm between sheets on screen.
+ */
+export function pageGeometry(heightMm: number, marginMm = 14): PageGeometry {
+  return { pageHeight: heightMm * PX_PER_MM, padding: marginMm * PX_PER_MM, gap: 6 * PX_PER_MM };
 }
 
 export const A4_GEOMETRY: PageGeometry = pageGeometry(297);

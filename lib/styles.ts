@@ -62,6 +62,20 @@ export const SPACINGS: (Option<"spacing"> & { scale: number })[] = [
   { id: "relaxed", label: "Relaxed", scale: 1.3 },
 ];
 
+/** Scale of the resume's content. Applied with CSS zoom, so Tailwind's text sizes stay as they are. */
+export const TEXT_SIZES: (Option<"textSize"> & { scale: number })[] = [
+  { id: "small", label: "Small", scale: 0.9 },
+  { id: "normal", label: "Normal", scale: 1 },
+  { id: "large", label: "Large", scale: 1.1 },
+];
+
+/** Page margins in millimetres: left/right (x) and top/bottom (y). */
+export const MARGINS: (Option<"margins"> & { xMm: number; yMm: number })[] = [
+  { id: "narrow", label: "Narrow", xMm: 11, yMm: 10 },
+  { id: "normal", label: "Normal", xMm: 16, yMm: 14 },
+  { id: "wide", label: "Wide", xMm: 22, yMm: 20 },
+];
+
 /** Sheet sizes in millimetres. */
 export const PAPERS: (Option<"paper"> & { widthMm: number; heightMm: number; css: string })[] = [
   { id: "a4", label: "A4", widthMm: 210, heightMm: 297, css: "A4" },
@@ -72,6 +86,8 @@ export const DEFAULT_STYLE: ResumeStyle = {
   accent: "default",
   font: "inter",
   spacing: "normal",
+  textSize: "normal",
+  margins: "normal",
   paper: "a4",
 };
 
@@ -82,6 +98,8 @@ export const accentOf = (style: ResumeStyle) => pick(ACCENTS, style.accent) ?? A
 export const fontOf = (style: ResumeStyle) => pick(FONTS, style.font) ?? FONTS[0];
 export const spacingOf = (style: ResumeStyle) => pick(SPACINGS, style.spacing) ?? SPACINGS[1];
 export const paperOf = (style: ResumeStyle) => pick(PAPERS, style.paper) ?? PAPERS[0];
+export const textSizeOf = (style: ResumeStyle) => pick(TEXT_SIZES, style.textSize) ?? TEXT_SIZES[1];
+export const marginsOf = (style: ResumeStyle) => pick(MARGINS, style.margins) ?? MARGINS[1];
 
 /** Validates stored style options; unknown or missing values fall back to the defaults. */
 export function parseStyle(raw: unknown): ResumeStyle {
@@ -90,6 +108,8 @@ export function parseStyle(raw: unknown): ResumeStyle {
     accent: pick(ACCENTS, style.accent)?.id ?? DEFAULT_STYLE.accent,
     font: pick(FONTS, style.font)?.id ?? DEFAULT_STYLE.font,
     spacing: pick(SPACINGS, style.spacing)?.id ?? DEFAULT_STYLE.spacing,
+    textSize: pick(TEXT_SIZES, style.textSize)?.id ?? DEFAULT_STYLE.textSize,
+    margins: pick(MARGINS, style.margins)?.id ?? DEFAULT_STYLE.margins,
     paper: pick(PAPERS, style.paper)?.id ?? DEFAULT_STYLE.paper,
   };
 }

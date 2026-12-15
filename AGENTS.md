@@ -92,6 +92,10 @@ These fixed real bugs; don't undo them.
   the same pattern, aren't preloaded, and are listed ext-first in their stacks in `lib/styles.ts`.
 - Style options reach the templates as CSS variables on the paper (`--accent`, `--space`, `--gap-*`) with
   fallbacks equal to each template's own values, so the defaults print exactly as the template was designed.
+- Text size scales the content with CSS `zoom` on a wrapper inside the paper (never Tailwind's text scale).
+  The preview's page-break pushes are in paper pixels, so `globals.css` divides them by `--text-scale`.
+- Margins are the paper's padding (`--margin-x`, `--margin-y`); the top/bottom margin is also the
+  pagination geometry's `padding`, so both come from the same `MARGINS` entry.
 - Paper size: `globals.css` sets `@page { size: A4 }`; for US Letter the paper renders its own later
   `@page` rule. The paper's width and the pagination geometry come from the same `PAPERS` entry.
 - A section heading is one element (text + bottom border) and is wrapped with its first entry in a

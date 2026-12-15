@@ -148,8 +148,10 @@
  * (see use-pagination.ts). Print paginates by itself, so this is screen-only.
  */
 @media screen {
+  /* --push is in paper pixels; the text size option zooms the content the
+     pushed block sits in, so undo that zoom here. */
   [data-push] {
-    padding-top: var(--push);
+    padding-top: calc(var(--push) / var(--text-scale, 1));
   }
 }
 

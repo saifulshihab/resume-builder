@@ -102,5 +102,7 @@ describe("pageGeometry", () => {
     // US Letter is 11 inches tall.
     expect(pageGeometry(279.4).pageHeight).toBeCloseTo(1056, 6);
     expect(pageGeometry(279.4).padding).toBe(A4_GEOMETRY.padding);
+    // Margins change the padding repeated on every page.
+    expect(pageGeometry(297, 10).padding).toBeCloseTo(37.8, 1);
   });
 });

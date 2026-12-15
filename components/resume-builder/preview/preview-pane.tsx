@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useResume } from "@/context/resume-context";
 import { ResumeDocument } from "./resume-document";
 import { mmToPx } from "@/lib/pagination";
-import { paperOf } from "@/lib/styles";
+import { marginsOf, paperOf } from "@/lib/styles";
 import { usePagination } from "./use-pagination";
 
 /**
@@ -19,7 +19,10 @@ export function PreviewPane() {
   // Room for the paper, measured from the desk.
   const [room, setRoom] = useState<number | null>(null);
   const paper = paperOf(resume.style);
-  const pages = usePagination(paperRef, paper);
+  const pages = usePagination(paperRef, {
+    ...paper,
+    marginMm: marginsOf(resume.style).yMm,
+  });
   const zoom = room === null ? 1 : Math.min(1, room / mmToPx(paper.widthMm));
 
   useEffect(() => {
