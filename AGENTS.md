@@ -37,6 +37,9 @@ check the generated PDF (see "PDF output").
   to the same field are grouped by `editGroup`. Restoring saved data uses `RESET`, which isn't an undo step.
 - `lib/resume-file.ts` — "Save as file" / "Open file" (own format = the stored shape); `lib/json-resume.ts` —
   JSON Resume import/export. Opened files always go through `parseResume`.
+- `lib/resume-link.ts` — a resume packed into a builder link (`/builder#import=…`, deflated + base64url, after
+  `#` so it never reaches the server), e.g. from an AI assistant. `resume-builder/import-link.tsx` asks, then
+  adds it as a new resume; it never overwrites one.
 - `components/resume-builder/` — builder UI: shell and header, `editor/` (the left panel: Content tab), `design/`
   (Design tab: template, accent, font, spacing, paper, with thumbnails) and `preview/`.
 - `components/resume-builder/preview/resume-document.tsx` — the printable resume. Its templates are entries

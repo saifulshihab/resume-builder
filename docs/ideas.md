@@ -84,6 +84,10 @@ Effort in brackets: S = a day or less, M = a few days, L = a week or more (rough
   - Suggested order: link + import first (useful alone), then the copy/paste dialog, then the MCP server,
     then the preview. Test locally with MCP Inspector and the ext-apps basic host. A real Claude or
     ChatGPT connector needs a public URL (Vercel preview or a tunnel).
+  - Decided: the tailored resume keeps the source file's template and style; pasted text or a PDF gets the
+    defaults. The AI changes the design only when asked.
+  - Step 1 shipped: builder links (`lib/resume-link.ts`, `resumeLinkUrl` for the server) and the "Add the
+    resume from this link?" dialog (`resume-builder/import-link.tsx`). Opening a link adds a new resume.
 
 ## Sharing
 

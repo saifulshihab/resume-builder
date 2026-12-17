@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { BuilderShell } from "@/components/resume-builder/builder-shell";
+import { ImportFromLink } from "@/components/resume-builder/import-link";
 import { ResumeProvider } from "@/context/resume-context";
 import { BASE_OPEN_GRAPH } from "@/lib/site";
 
@@ -22,6 +23,8 @@ export default function BuilderPage() {
   return (
     <ResumeProvider>
       <BuilderShell />
+      {/* Here rather than in the shell, which the landing page's demo reuses. */}
+      <ImportFromLink />
     </ResumeProvider>
   );
 }
