@@ -40,6 +40,9 @@ check the generated PDF (see "PDF output").
 - `lib/resume-link.ts` — a resume packed into a builder link (`/builder#import=…`, deflated + base64url, after
   `#` so it never reaches the server), e.g. from an AI assistant. `resume-builder/import-link.tsx` asks, then
   adds it as a new resume; it never overwrites one.
+- `lib/tailoring.ts` — tailoring a resume to a job with the user's own AI: the rules, a format guide generated from
+  `SECTION_DEFS`, the copy/paste prompt and the reader for the AI's answer (`resume-builder/tailor-dialog.tsx`).
+  The MCP server will reuse the rules and the format guide; keep them truthfulness-first.
 - `components/resume-builder/` — builder UI: shell and header, `editor/` (the left panel: Content tab), `design/`
   (Design tab: template, accent, font, spacing, paper, with thumbnails) and `preview/`.
 - `components/resume-builder/preview/resume-document.tsx` — the printable resume. Its templates are entries

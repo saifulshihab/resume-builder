@@ -88,6 +88,8 @@ Effort in brackets: S = a day or less, M = a few days, L = a week or more (rough
     defaults. The AI changes the design only when asked.
   - Step 1 shipped: builder links (`lib/resume-link.ts`, `resumeLinkUrl` for the server) and the "Add the
     resume from this link?" dialog (`resume-builder/import-link.tsx`). Opening a link adds a new resume.
+  - Step 2 shipped: "Tailor to a job with AI…" in the header menu (`resume-builder/tailor-dialog.tsx`,
+    `lib/tailoring.ts`). The connector hint in the dialog and the FAQ entry wait for step 3.
 
 ## Sharing
 
