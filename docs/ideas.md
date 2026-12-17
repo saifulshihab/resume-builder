@@ -91,10 +91,12 @@ Effort in brackets: S = a day or less, M = a few days, L = a week or more (rough
   - Step 2 shipped: "Tailor to a job with AI…" in the header menu (`resume-builder/tailor-dialog.tsx`,
     `lib/tailoring.ts`).
   - Step 3 shipped: the MCP server at `/mcp` (`app/mcp/route.ts`, `lib/mcp/`) with `show_resume` and the
-    `tailor_resume` prompt, the connector address in the "Tailor" dialog, and an FAQ entry. Next: try it from
-    Claude and ChatGPT on a Vercel preview, then step 4 (in-chat preview). For step 4, note that
-    `next.config.ts` sends `X-Frame-Options: DENY`; an MCP Apps view served from this site would need an
-    exception.
+    `tailor_resume` prompt, the connector address in the "Tailor" dialog, and an FAQ entry. Tested end to end
+    with Claude on a Vercel preview (2026-12-17): it tailored a resume and the link opened it in the builder.
+  - Step 4 shipped: the in-chat preview card (`lib/mcp/preview-view.ts`, `lib/mcp/resume-html.ts`). It is a
+    self-contained view with a hand-written protocol script rather than the `ext-apps` App bundle, so there is
+    no build step and no CSP exception; `X-Frame-Options` needed no change because hosts render the view's
+    HTML themselves rather than framing this site.
 
 ## Sharing
 

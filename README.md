@@ -31,7 +31,10 @@ A clean, professional resume editor with real-time preview and one-click PDF exp
 your resume to a job posting. The assistant does the writing with its own model; the server only gives it the
 tailoring rules and the resume format, and its `show_resume` tool turns the result into a builder link. The
 resume is packed after the link's `#`, so it never reaches the server when the link is opened, and the server
-stores and logs nothing. A `tailor_resume` prompt is included for clients that show prompts.
+stores and logs nothing. A `tailor_resume` prompt is included for clients that show prompts. In hosts that
+support [MCP Apps](https://modelcontextprotocol.io/extensions/apps/build) (Claude, ChatGPT, VS Code…), the tool
+also shows a preview card of the tailored resume with an "Open in Resume Builder" button, so the AI never has
+to retype the link.
 
 To try it locally: `npx @modelcontextprotocol/inspector --cli http://localhost:3000/mcp --transport http --method tools/list`.
 

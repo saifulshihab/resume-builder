@@ -47,6 +47,11 @@ check the generated PDF (see "PDF output").
   server instructions, the `tailor_resume` prompt and the `show_resume` tool, whose input schema is generated from
   `SECTION_DEFS` (`lib/mcp/resume-schema.ts`). Stateless; it must never store or log resumes. Links use the
   request's origin, so a preview deployment links to its own builder.
+- `lib/mcp/preview-view.ts`, `lib/mcp/resume-html.ts` — the in-chat preview card (MCP Apps). The view is one
+  self-contained HTML document with a small hand-written protocol script (no bundle, no network requests, so
+  hosts need no CSP exceptions); the resume HTML is built and escaped on the server and sent in the tool
+  result's `_meta`, which the model doesn't see. `lib/resume-entries.ts` maps sections onto entries for both
+  the printable resume and this card. `preview-view.test.ts` runs the script against a fake host.
 - `components/resume-builder/` — builder UI: shell and header, `editor/` (the left panel: Content tab), `design/`
   (Design tab: template, accent, font, spacing, paper, with thumbnails) and `preview/`.
 - `components/resume-builder/preview/resume-document.tsx` — the printable resume. Its templates are entries

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { POST } from "@/app/mcp/route";
+import { PREVIEW_HTML, PREVIEW_URI } from "@/lib/mcp/preview-view";
 import { SAMPLE_RESUME } from "@/lib/resume-reducer";
 import { decodeResumeLink, importPayloadFromHash } from "@/lib/resume-link";
 import { getListDef, SECTION_TYPES } from "@/lib/sections";
@@ -56,6 +57,17 @@ describe("MCP server", () => {
     }
   });
 
+  it("offers the preview card for show_resume (MCP Apps)", async () => {
+    const { message: list } = await call("tools/list");
+    const tool = list.result.tools.find((t: { name: string }) => t.name === "show_resume");
+    expect(tool._meta.ui.resourceUri).toBe(PREVIEW_URI);
+
+    const { message } = await call("resources/read", { uri: PREVIEW_URI });
+    const [content] = message.result.contents;
+    expect(content.mimeType).toBe("text/html;profile=mcp-app");
+    expect(content.text).toBe(PREVIEW_HTML);
+  });
+
   it("returns a builder link on the request's origin that opens the resume", async () => {
     const { message } = await call("tools/call", {
       name: "show_resume",
@@ -70,6 +82,11 @@ describe("MCP server", () => {
     const opened = await decodeResumeLink(importPayloadFromHash(link.hash)!);
     expect(opened.ok && opened.name).toBe("Acme – Frontend");
     expect(opened.ok && withoutIds(opened.resume)).toEqual(withoutIds(SAMPLE_RESUME));
+    // The preview card gets the resume as HTML; the model doesn't.
+    expect(message.result._meta["resume-builder/preview"].html).toContain(
+      SAMPLE_RESUME.personalInfo.name
+    );
+    expect(JSON.stringify(message.result.content)).not.toContain("<article");
   });
 
   it("tells the AI what to fix when the resume is malformed", async () => {

@@ -6,6 +6,14 @@
  */
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
+import {
+  PREVIEW_HTML,
+  PREVIEW_META_KEY,
+  PREVIEW_MIME_TYPE,
+  PREVIEW_URI,
+  type PreviewMeta,
+} from "@/lib/mcp/preview-view";
+import { hiddenSectionTitles, resumeToHtml } from "@/lib/mcp/resume-html";
 import { resumeSchema } from "@/lib/mcp/resume-schema";
 import { parseResume } from "@/lib/resume-reducer";
 import { encodeResumeLink, resumeLinkUrl } from "@/lib/resume-link";
@@ -68,6 +76,9 @@ export function registerResumeServer(server: McpServer) {
         idempotentHint: true,
         openWorldHint: false,
       },
+      // MCP Apps: hosts that support it show the preview card (`preview-view.ts`) under the
+      // call. The second key is the older spelling, still read by some hosts.
+      _meta: { ui: { resourceUri: PREVIEW_URI }, "ui/resourceUri": PREVIEW_URI },
     },
     async ({ name, resume }, ctx) => {
       const parsed = parseResume(resume);
@@ -81,16 +92,43 @@ export function registerResumeServer(server: McpServer) {
       }
       const payload = await encodeResumeLink({ name, resume: parsed });
       const url = resumeLinkUrl(originOf(ctx.http?.req), payload);
+      const preview: PreviewMeta = {
+        html: resumeToHtml(parsed),
+        hidden: hiddenSectionTitles(parsed),
+      };
       return {
         content: [
           {
             type: "text",
-            text: `Open the tailored resume in ${SITE_NAME}:\n${url}\n\nGive the user this link exactly as it is; a changed character makes it fail to open. Opening it asks before adding "${name}" to their resumes; nothing is overwritten.`,
+            text: `Open the tailored resume in ${SITE_NAME}:\n${url}\n\nIf the user's app shows the ${SITE_NAME} preview card, they can open it from the card's button. Also give them this link exactly as it is; a changed character makes it fail to open. Opening it asks before adding "${name}" to their resumes; nothing is overwritten.`,
           },
         ],
         structuredContent: { url, name },
+        // For the preview card only; hosts don't pass `_meta` to the model.
+        _meta: { [PREVIEW_META_KEY]: preview },
       };
     }
+  );
+
+  server.registerResource(
+    "resume-preview",
+    PREVIEW_URI,
+    {
+      title: "Tailored resume preview",
+      description: `Shows a tailored resume with a button that opens it in ${SITE_NAME}.`,
+      mimeType: PREVIEW_MIME_TYPE,
+      _meta: { ui: { prefersBorder: true } },
+    },
+    async (uri) => ({
+      contents: [
+        {
+          uri: uri.href,
+          mimeType: PREVIEW_MIME_TYPE,
+          text: PREVIEW_HTML,
+          _meta: { ui: { prefersBorder: true } },
+        },
+      ],
+    })
   );
 
   server.registerPrompt(
