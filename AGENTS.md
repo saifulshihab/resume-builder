@@ -144,7 +144,8 @@ and `pdftotext`.
 
 ## Next.js 16 notes seen in this repo
 
-- `error.tsx` receives `unstable_retry` (preferred over `reset`).
+- `error.tsx` receives `retry` (stable since 16.3; `unstable_retry` no longer exists, so don't use it) and `reset`;
+  prefer `retry`.
 - dnd-kit's `DndContext` needs a stable `id` (`useId()`) to avoid hydration mismatches.
 - Metadata files (`icon.svg`, `apple-icon.png`, `opengraph-image.tsx`, `manifest.ts`, `robots.ts`,
   `sitemap.ts`) live in `app/`.

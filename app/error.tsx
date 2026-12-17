@@ -8,10 +8,10 @@ import { Button, buttonClass } from "@/components/ui/button";
 /** Catches unexpected rendering errors anywhere below the root layout. */
 export default function Error({
   error,
-  unstable_retry,
+  retry,
 }: {
   error: Error & { digest?: string };
-  unstable_retry: () => void;
+  retry: () => void;
 }) {
   useEffect(() => {
     console.error(error);
@@ -23,7 +23,7 @@ export default function Error({
       title="Something went wrong"
       actions={
         <>
-          <Button variant="primary" size="lg" onClick={() => unstable_retry()}>
+          <Button variant="primary" size="lg" onClick={() => retry()}>
             Try again
           </Button>
           <Link href="/" className={buttonClass({ variant: "secondary", size: "lg" })}>
