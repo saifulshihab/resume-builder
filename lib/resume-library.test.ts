@@ -133,6 +133,67 @@ describe("libraryReducer", () => {
     expect(s.stashed).toEqual({});
   });
 
+  describe("saves from another tab", () => {
+    const savedElsewhere = (
+      id: string,
+      resume: ResumeData,
+      over: Partial<ResumeMeta> = {}
+    ): LibraryAction => ({
+      type: "SAVED_ELSEWHERE",
+      payload: { ...meta(id), ...over, resume },
+    });
+
+    it("list a resume created there, in creation order", () => {
+      const s = run(restored, savedElsewhere("c", named("C"), { createdAt: 0 }));
+      expect(s.resumes.map((r) => r.id)).toEqual(["c", "a", "b"]);
+      expect(s.activeId).toBe("a");
+      expect(s.history).toBe(restored.history);
+    });
+
+    it("replace the open resume and its undo history", () => {
+      const edited = run(restored, typeName("Ann", 500));
+      const s = run(edited, savedElsewhere("a", named("From tab 2"), { updatedAt: 900 }));
+      expect(name(s)).toBe("From tab 2");
+      expect(s.history.past).toEqual([]);
+      expect(activeMeta(s).updatedAt).toBe(900);
+      // Undo can't bring back the version the other tab replaced.
+      expect(run(s, undo)).toBe(s);
+    });
+
+    it("keep the undo history when only the name changed", () => {
+      const edited = run(restored, typeName("Ann", 500));
+      const s = run(
+        edited,
+        savedElsewhere("a", named("Ann"), { name: "Frontend", updatedAt: 500 })
+      );
+      expect(activeMeta(s).name).toBe("Frontend");
+      expect(s.history).toBe(edited.history);
+    });
+
+    it("drop another resume's kept history only when its content changed", () => {
+      const visitedB = run(
+        restored,
+        { type: "OPEN", payload: { ...meta("b"), resume: named("B") } },
+        typeName("Bob", 500),
+        { type: "OPEN", payload: { ...meta("a"), resume: named("A") } }
+      );
+      expect(visitedB.stashed.b).toBeDefined();
+
+      const renamed = run(visitedB, savedElsewhere("b", named("Bob"), { name: "Backend" }));
+      expect(renamed.resumes[1].name).toBe("Backend");
+      expect(renamed.stashed.b).toBe(visitedB.stashed.b);
+
+      const changed = run(visitedB, savedElsewhere("b", named("Bea"), { updatedAt: 900 }));
+      expect(changed.stashed.b).toBeUndefined();
+      expect(changed.history).toBe(visitedB.history);
+    });
+
+    it("are ignored before saved resumes are restored", () => {
+      const initial = initialLibrary();
+      expect(run(initial, savedElsewhere("c", named("C")))).toBe(initial);
+    });
+  });
+
   it("never deletes the last resume", () => {
     const one = run(restored, {
       type: "DELETE",

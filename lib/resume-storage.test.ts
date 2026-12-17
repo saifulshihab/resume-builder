@@ -8,7 +8,10 @@ import {
   deleteResume,
   loadLibrary,
   memoryStorage,
+  mostRecent,
+  parseJson,
   readResume,
+  resumeIdOfKey,
   resumeKey,
   saveResume,
   type KeyValueStorage,
@@ -143,6 +146,26 @@ describe("stored resumes", () => {
     saveResume(storage, entry("x"));
     deleteResume(storage, "x");
     expect(readResume(storage, "x")).toBeNull();
+  });
+});
+
+describe("storage event helpers", () => {
+  it("find the resume a key belongs to", () => {
+    expect(resumeIdOfKey(resumeKey("abc"))).toBe("abc");
+    expect(resumeIdOfKey(ACTIVE_KEY)).toBeNull();
+    expect(resumeIdOfKey(LEGACY_KEYS[0])).toBeNull();
+    expect(resumeIdOfKey(null)).toBeNull();
+  });
+
+  it("parse a new value, or give null", () => {
+    expect(parseJson('{"a":1}')).toEqual({ a: 1 });
+    expect(parseJson("{not json")).toBeNull();
+    expect(parseJson(null)).toBeNull();
+  });
+
+  it("pick the most recently edited resume", () => {
+    const list = [entry("a", { updatedAt: 5 }), entry("b", { updatedAt: 9 }), entry("c")];
+    expect(mostRecent(list).id).toBe("b");
   });
 });
 

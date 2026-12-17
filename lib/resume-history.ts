@@ -34,7 +34,8 @@ export function createHistory(present: ResumeData): ResumeHistory {
 }
 
 /** Resumes are plain JSON built by the same code, so their key order matches. */
-const sameContent = (a: ResumeData, b: ResumeData) => JSON.stringify(a) === JSON.stringify(b);
+export const sameContent = (a: ResumeData, b: ResumeData) =>
+  JSON.stringify(a) === JSON.stringify(b);
 
 const fields = (data: object) => Object.keys(data).sort().join(",");
 const isText = (data: object) => Object.values(data).every((v) => typeof v === "string");

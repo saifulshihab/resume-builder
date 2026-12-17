@@ -35,6 +35,8 @@ check the generated PDF (see "PDF output").
 - `context/resume-context.tsx` — provider: `useResume()` (the open resume) and `useResumeLibrary()` (all resumes).
 - `lib/resume-storage.ts` — `localStorage` layout: one key per resume plus the open one's id; migrates the old
   single-resume keys. `lib/resume-library.ts` — reducer for the list of resumes and the open one's history.
+  Open tabs follow each other's saves through the `storage` event (`SAVED_ELSEWHERE`, in the provider); a tab
+  never writes back content it just received, or the tabs would echo each other's saves.
 - `lib/resume-history.ts` — undo/redo around `resumeReducer`. Every dispatched action is undoable; text edits
   to the same field are grouped by `editGroup`. Restoring saved data uses `RESET`, which isn't an undo step.
 - `lib/resume-file.ts` — "Save as file" / "Open file" (own format = the stored shape); `lib/json-resume.ts` —

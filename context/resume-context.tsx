@@ -20,7 +20,11 @@ import {
   deleteResume as deleteStoredResume,
   loadLibrary,
   memoryStorage,
+  mostRecent,
+  parseJson,
+  parseStoredResume,
   readResume,
+  resumeIdOfKey,
   saveActiveId,
   saveResume,
   type KeyValueStorage,
@@ -84,6 +88,13 @@ export function ResumeProvider({
   const storageRef = useRef<KeyValueStorage | null>(null);
   const resume = state.history.present;
   const active = activeMeta(state);
+  // For the storage listener, which is added once.
+  const stateRef = useRef(state);
+  useEffect(() => {
+    stateRef.current = state;
+  });
+  // Content just taken from another tab's save: it is already stored.
+  const syncedRef = useRef<ResumeData | null>(null);
 
   // Pages are prerendered, so storage can only be read after hydration.
   // A layout effect applies it before the first paint, avoiding a flash of
@@ -101,8 +112,63 @@ export function ResumeProvider({
   useEffect(() => {
     const storage = storageRef.current;
     if (!state.ready || !storage) return;
+    // Writing it back could differ in key order only, and would still make
+    // the other tab reset its undo history.
+    if (resume === syncedRef.current) return;
     saveResume(storage, { ...active, resume });
   }, [state.ready, active, resume]);
+
+  // Follow saves from other tabs (the browser fires `storage` only in the
+  // tabs that didn't write). Without this, a tab left open on an older copy
+  // would overwrite the newer one with its next edit. Which resume is open
+  // stays per tab, so changes to the active-resume key are ignored.
+  useEffect(() => {
+    const storage = storageRef.current;
+    if (!state.ready || !storage) return;
+
+    const onStorage = (event: StorageEvent) => {
+      // A memory fallback (storage blocked, or the landing page demo) never matches.
+      if (event.storageArea !== storage) return;
+      const id = resumeIdOfKey(event.key);
+      if (id === null) return;
+      const { resumes, activeId, history } = stateRef.current;
+
+      if (event.newValue !== null) {
+        const saved = parseStoredResume(id, parseJson(event.newValue));
+        if (!saved) return;
+        if (id === activeId) syncedRef.current = saved.resume;
+        dispatchLibrary({ type: "SAVED_ELSEWHERE", payload: saved });
+        return;
+      }
+
+      // Deleted in another tab.
+      const deleted = resumes.find((r) => r.id === id);
+      if (!deleted) return;
+      const others = resumes.filter((r) => r.id !== id);
+      if (id !== activeId) {
+        dispatchLibrary({
+          type: "DELETE",
+          payload: { id, next: { id: activeId, resume: history.present } },
+        });
+      } else if (others.length > 0) {
+        // Like deleting it here: open the most recently edited of the rest.
+        const next = mostRecent(others);
+        dispatchLibrary({
+          type: "DELETE",
+          payload: {
+            id,
+            next: { id: next.id, resume: readResume(storage, next.id)?.resume ?? EMPTY_RESUME },
+          },
+        });
+      } else {
+        // It is this tab's only resume: keep it, and save it again.
+        saveResume(storage, { ...deleted, resume: history.present });
+      }
+    };
+
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [state.ready]);
 
   useEffect(() => {
     const storage = storageRef.current;
@@ -183,7 +249,7 @@ export function ResumeProvider({
         const others = state.resumes.filter((r) => r.id !== id);
         if (others.length === 0) return;
         // Deleting the open resume opens the most recently edited of the rest.
-        const next = others.reduce((a, b) => (b.updatedAt > a.updatedAt ? b : a));
+        const next = mostRecent(others);
         deleteStoredResume(storage(), id);
         dispatchLibrary({
           type: "DELETE",

@@ -7,10 +7,11 @@ import {
   createHistory,
   historyReducer,
   type HistoryAction,
+  sameContent,
   type ResumeHistory,
 } from "@/lib/resume-history";
 import { SAMPLE_RESUME } from "@/lib/resume-reducer";
-import { DEFAULT_NAME, type ResumeMeta, type StoredResume } from "@/lib/resume-storage";
+import { byCreation, DEFAULT_NAME, type ResumeMeta, type StoredResume } from "@/lib/resume-storage";
 import type { ResumeData } from "@/types/resume";
 
 export interface LibraryState {
@@ -37,6 +38,12 @@ export type LibraryAction =
   /** Adds a resume (blank, a copy, …) and opens it. */
   | { type: "CREATE"; payload: StoredResume }
   | { type: "RENAME"; payload: { id: string; name: string } }
+  /**
+   * Another tab saved a resume: a new one is listed, a known one takes the
+   * saved name and content. When the content changed, its undo history is
+   * dropped: undoing would bring back the version the other tab replaced.
+   */
+  | { type: "SAVED_ELSEWHERE"; payload: StoredResume }
   /** Removes a resume. Deleting the open one opens `next`. */
   | { type: "DELETE"; payload: { id: string; next: { id: string; resume: ResumeData } } };
 
@@ -124,6 +131,26 @@ export function libraryReducer(state: LibraryState, action: LibraryAction): Libr
         ...state,
         resumes: state.resumes.map((r) => (r.id === id ? { ...r, name } : r)),
       };
+    }
+    case "SAVED_ELSEWHERE": {
+      const { resume, ...saved } = action.payload;
+      if (!state.ready) return state;
+      if (!state.resumes.some((r) => r.id === saved.id)) {
+        return { ...state, resumes: [...state.resumes, saved].sort(byCreation) };
+      }
+      const resumes = state.resumes.map((r) => (r.id === saved.id ? saved : r));
+      if (saved.id !== state.activeId) {
+        const kept = state.stashed[saved.id];
+        const stale = kept && !sameContent(kept.present, resume);
+        return {
+          ...state,
+          resumes,
+          stashed: stale ? without(state.stashed, saved.id) : state.stashed,
+        };
+      }
+      // A rename saves the same content: the undo history still applies.
+      if (sameContent(resume, state.history.present)) return { ...state, resumes };
+      return { ...state, resumes, history: createHistory(resume) };
     }
     case "DELETE": {
       const { id, next } = action.payload;

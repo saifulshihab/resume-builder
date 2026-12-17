@@ -118,7 +118,11 @@ Effort in brackets: S = a day or less, M = a few days, L = a week or more (rough
 - [ ] **17. Headings in other languages, right-to-left support** (M).
 - [ ] **18. Optional photo** (S–M). Common in Europe; only on templates where ATS readability doesn't matter.
 - [ ] **19. Works offline, installable app** (S). The manifest exists; needs a service worker.
-- [ ] **20. Keep open tabs in sync** (S). Listen for storage changes so two tabs don't overwrite each other.
+- [x] **20. Keep open tabs in sync** (S). Listen for storage changes so two tabs don't overwrite each other.
+  - Shipped: `ResumeProvider` listens for the `storage` event. Another tab's save updates the list and, for the
+    open resume, its content; the undo history is reset when the content changed, so undo can't bring back the
+    replaced version. A resume deleted elsewhere is dropped (the open one switches to the most recently edited
+    of the rest). Which resume is open stays per tab.
 
 ## Needs a backend (changes the product)
 

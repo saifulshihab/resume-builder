@@ -4,7 +4,8 @@
  * Layout (version 3): one key per resume, holding its name, timestamps and
  * content, plus one key naming the resume that was open last. Separate keys
  * mean two tabs editing different resumes never overwrite each other's work,
- * and there is no index that could fall out of step with the resumes.
+ * and there is no index that could fall out of step with the resumes. Tabs
+ * follow each other's saves through the `storage` event (see ResumeProvider).
  *
  * Older layouts kept a single resume under one key (v2, and v1 before it).
  * It is moved into the new layout as "My resume" and the old key removed.
@@ -43,6 +44,11 @@ export type KeyValueStorage = Pick<
 
 export const resumeKey = (id: string) => `${RESUME_PREFIX}${id}`;
 
+/** The id of the resume stored under `key`, or null for any other key. */
+export function resumeIdOfKey(key: string | null): string | null {
+  return key?.startsWith(RESUME_PREFIX) ? key.slice(RESUME_PREFIX.length) : null;
+}
+
 /** A Storage kept in memory: for the landing page demo, and when localStorage is unavailable. */
 export function memoryStorage(): KeyValueStorage {
   const map = new Map<string, string>();
@@ -57,10 +63,18 @@ export function memoryStorage(): KeyValueStorage {
   };
 }
 
+/** Parses stored text, such as a `storage` event's new value; null when unreadable. */
+export function parseJson(text: string | null): unknown {
+  try {
+    return text === null ? null : JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
+
 function readJson(storage: KeyValueStorage, key: string): unknown {
   try {
-    const text = storage.getItem(key);
-    return text === null ? null : JSON.parse(text);
+    return parseJson(storage.getItem(key));
   } catch {
     return null;
   }
@@ -124,8 +138,8 @@ function storedIds(storage: KeyValueStorage): string[] {
   const ids: string[] = [];
   try {
     for (let i = 0; i < storage.length; i++) {
-      const key = storage.key(i);
-      if (key?.startsWith(RESUME_PREFIX)) ids.push(key.slice(RESUME_PREFIX.length));
+      const id = resumeIdOfKey(storage.key(i));
+      if (id !== null) ids.push(id);
     }
   } catch {
     // Storage unavailable.
@@ -139,6 +153,10 @@ export const toMeta = ({ id, name, createdAt, updatedAt }: ResumeMeta): ResumeMe
   createdAt,
   updatedAt,
 });
+
+/** The most recently edited of a non-empty list. */
+export const mostRecent = <T extends ResumeMeta>(resumes: T[]): T =>
+  resumes.reduce((latest, r) => (r.updatedAt > latest.updatedAt ? r : latest));
 
 /** Oldest first, so the list keeps a stable order. */
 export const byCreation = (a: ResumeMeta, b: ResumeMeta) =>
@@ -186,8 +204,6 @@ export function loadLibrary(
   }
 
   const activeId = readJson(storage, ACTIVE_KEY);
-  const active =
-    entries.find((e) => e.id === activeId) ??
-    entries.reduce((latest, e) => (e.updatedAt > latest.updatedAt ? e : latest));
+  const active = entries.find((e) => e.id === activeId) ?? mostRecent(entries);
   return { resumes: entries.map(toMeta), active };
 }
