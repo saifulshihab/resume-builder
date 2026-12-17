@@ -55,7 +55,7 @@ Effort in brackets: S = a day or less, M = a few days, L = a week or more (rough
 - [ ] **10. Optional AI rewriting with the user's own API key** (M). The browser calls the AI provider
       directly: no backend, no AI cost for us.
   - Store the key only on the user's device and tell them where it goes.
-- [ ] **11. Tailor to a job with the user's own AI assistant** (L). People connect Claude or ChatGPT to the
+- [x] **11. Tailor to a job with the user's own AI assistant** (L). People connect Claude or ChatGPT to the
       app, paste a job description and get a tailored copy of their resume that opens in the builder.
       Their assistant does the writing: no AI cost for us, no API key.
   - **Remote MCP server** at `/mcp`, a stateless Next.js route handler (`mcp-handler` v2 +
@@ -97,6 +97,8 @@ Effort in brackets: S = a day or less, M = a few days, L = a week or more (rough
     self-contained view with a hand-written protocol script rather than the `ext-apps` App bundle, so there is
     no build step and no CSP exception; `X-Frame-Options` needed no change because hosts render the view's
     HTML themselves rather than framing this site.
+  - Shipped (PR #2): all four steps. Tested end to end in Claude on a Vercel preview (2026-12-17): it tailored a
+    resume, the preview card showed it, and the card's button opened it in the builder. ChatGPT not tried yet.
 
 ## Sharing
 
