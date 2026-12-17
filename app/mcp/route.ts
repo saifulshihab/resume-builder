@@ -25,7 +25,11 @@ async function handle(request: Request): Promise<Response> {
   // The header can be missing or wrong (chunked uploads), so the body is measured too.
   const body = await request.arrayBuffer();
   if (body.byteLength > MAX_BODY_BYTES) return tooLarge();
-  return handler(new Request(request, { body }));
+  // Built from parts: on Node 24, `new Request(request, …)` can't read Next's request object
+  // (TypeError: Cannot read private member #state).
+  return handler(
+    new Request(request.url, { method: request.method, headers: request.headers, body })
+  );
 }
 
 export { handle as GET, handle as POST, handle as DELETE };
