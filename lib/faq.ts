@@ -23,6 +23,11 @@ export const FAQS: { question: string; answer: string }[] = [
       "Yes. Use the resume menu at the top of the builder to create a new resume, duplicate one to tailor it for a job, rename it and switch between them. All of them stay in your browser.",
   },
   {
+    question: "Can AI tailor my resume to a job posting?",
+    answer:
+      "Yes, with the AI you already use. In the builder, choose “Tailor to a job with AI…”: paste the job posting, copy the prompt into ChatGPT, Claude, Gemini or any AI chat, and paste its answer back. In Claude, ChatGPT and other assistants that support connectors, you can instead add Resume Builder as a custom connector (the address is shown in that dialog) and just ask it to tailor your resume. Either way the AI is told to use only facts from your resume, and the result opens as a new resume next to your original. Your resume goes only to the AI you choose; Resume Builder doesn't store it or run any AI itself.",
+  },
+  {
     question: "How do I download my resume as a PDF?",
     answer:
       "Click “Download PDF” and choose “Save as PDF” in the print dialog. The PDF contains real, selectable text on A4 or US Letter pages (choose it in the Design tab).",

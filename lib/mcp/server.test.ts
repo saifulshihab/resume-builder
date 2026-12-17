@@ -1,0 +1,100 @@
+import { describe, expect, it } from "vitest";
+import { POST } from "@/app/mcp/route";
+import { SAMPLE_RESUME } from "@/lib/resume-reducer";
+import { decodeResumeLink, importPayloadFromHash } from "@/lib/resume-link";
+import { getListDef, SECTION_TYPES } from "@/lib/sections";
+import { TAILORING_RULES } from "@/lib/tailoring";
+import type { ListSectionType, ResumeData } from "@/types/resume";
+
+const ORIGIN = "https://preview.example.com";
+
+/** One JSON-RPC call to the route, as a 2025-era Streamable HTTP client sends it. */
+async function call(method: string, params?: unknown, body?: string) {
+  const response = await POST(
+    new Request(`${ORIGIN}/mcp`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        accept: "application/json, text/event-stream",
+        "mcp-protocol-version": "2025-06-18",
+      },
+      body: body ?? JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+    })
+  );
+  const text = await response.text();
+  // Answers come as one SSE "message" event, or as plain JSON.
+  const data = text.match(/^data: (.*)$/m)?.[1] ?? text;
+  return { status: response.status, message: JSON.parse(data) };
+}
+
+/** The resume as an AI would send it: no ids. */
+const withoutIds = (resume: ResumeData) =>
+  JSON.parse(JSON.stringify(resume, (k, v) => (k === "id" || k === "version" ? undefined : v)));
+
+describe("MCP server", () => {
+  it("introduces itself with the tailoring rules", async () => {
+    const { message } = await call("initialize", {
+      protocolVersion: "2025-06-18",
+      capabilities: {},
+      clientInfo: { name: "test", version: "1" },
+    });
+    expect(message.result.serverInfo.name).toBe("resume-builder");
+    for (const rule of TAILORING_RULES) expect(message.result.instructions).toContain(rule);
+  });
+
+  it("lists show_resume with every editor field in its input schema", async () => {
+    const { message } = await call("tools/list");
+    const tool = message.result.tools.find((t: { name: string }) => t.name === "show_resume");
+    expect(tool.annotations).toMatchObject({ readOnlyHint: true, destructiveHint: false });
+    const schema = JSON.stringify(tool.inputSchema);
+    for (const type of SECTION_TYPES) {
+      expect(schema).toContain(`"${type}"`);
+      if (type === "summary") continue;
+      for (const field of getListDef(type as ListSectionType).fields) {
+        expect(schema).toContain(`"${field.key}"`);
+      }
+    }
+  });
+
+  it("returns a builder link on the request's origin that opens the resume", async () => {
+    const { message } = await call("tools/call", {
+      name: "show_resume",
+      arguments: { name: "Acme – Frontend", resume: withoutIds(SAMPLE_RESUME) },
+    });
+    const { url, name } = message.result.structuredContent;
+    expect(name).toBe("Acme – Frontend");
+    expect(message.result.content[0].text).toContain(url);
+
+    const link = new URL(url);
+    expect(link.origin + link.pathname).toBe(`${ORIGIN}/builder`);
+    const opened = await decodeResumeLink(importPayloadFromHash(link.hash)!);
+    expect(opened.ok && opened.name).toBe("Acme – Frontend");
+    expect(opened.ok && withoutIds(opened.resume)).toEqual(withoutIds(SAMPLE_RESUME));
+  });
+
+  it("tells the AI what to fix when the resume is malformed", async () => {
+    const resume = withoutIds(SAMPLE_RESUME);
+    resume.sections[1].items[0].startDate = "March 2021";
+    const { message } = await call("tools/call", {
+      name: "show_resume",
+      arguments: { name: "x", resume },
+    });
+    expect(message.result.isError).toBe(true);
+    expect(JSON.stringify(message.result.content)).toMatch(/YYYY-MM/);
+  });
+
+  it("gives a tailor_resume prompt with the job posting", async () => {
+    const { message } = await call("prompts/get", {
+      name: "tailor_resume",
+      arguments: { job_posting: "  Senior Frontend Engineer at Acme  " },
+    });
+    const text = message.result.messages[0].content.text;
+    expect(text).toContain("show_resume");
+    expect(text).toContain("## Job posting\nSenior Frontend Engineer at Acme");
+  });
+
+  it("refuses oversized requests before parsing them", async () => {
+    const { status } = await call("tools/call", undefined, " ".repeat(1024 * 1024 + 1));
+    expect(status).toBe(413);
+  });
+});

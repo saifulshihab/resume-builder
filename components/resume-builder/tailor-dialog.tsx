@@ -138,6 +138,8 @@ export function TailorDialog({
           )}
         </section>
 
+        <ConnectorHint />
+
         <DialogFooter>
           <Button size="lg" type="button" onClick={() => onOpenChange(false)}>
             Cancel
@@ -148,5 +150,47 @@ export function TailorDialog({
         </DialogFooter>
       </form>
     </Dialog>
+  );
+}
+
+/**
+ * The MCP connector (`app/mcp/route.ts`): Claude, ChatGPT and other assistants
+ * can tailor and open resumes directly, without copying text back and forth.
+ * The dialog is only rendered in the browser, so `window` is available.
+ */
+function ConnectorHint() {
+  const url = `${window.location.origin}/mcp`;
+  const [copied, setCopied] = useState(false);
+
+  async function copyUrl() {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+    } catch {
+      // The URL stays visible and selectable.
+    }
+  }
+
+  return (
+    <aside className="border-line bg-sidebar flex flex-col gap-2 rounded-lg border p-3">
+      <p className="text-ink-2 m-0 text-sm leading-normal">
+        <strong className="text-ink font-semibold">Using Claude or ChatGPT?</strong> Add Resume
+        Builder as a custom connector in its settings, then ask it to tailor your resume: it opens
+        the result here, without copying text back and forth.
+      </p>
+      <div className="flex items-center gap-2">
+        <code className="border-line bg-canvas text-ink min-w-0 flex-1 truncate rounded-md border px-2 py-1.5 text-xs select-all">
+          {url}
+        </code>
+        <Button type="button" size="sm" onClick={copyUrl}>
+          {copied ? (
+            <Check className="text-success size-4" aria-hidden />
+          ) : (
+            <Copy className="size-4" aria-hidden />
+          )}
+          <span aria-live="polite">{copied ? "Copied" : "Copy URL"}</span>
+        </Button>
+      </div>
+    </aside>
   );
 }

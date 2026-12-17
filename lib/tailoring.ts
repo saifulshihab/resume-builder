@@ -14,7 +14,7 @@ import type { ResumeData } from "@/types/resume";
 
 /** What the AI may and may not do. Truthfulness comes first: a tailored resume must stay accurate. */
 export const TAILORING_RULES = [
-  "Use only facts from the resume. Never invent or inflate employers, job titles, dates, degrees, certifications, skills, tools or numbers. If the posting asks for something the resume doesn't show, leave it out and mention it in your note instead.",
+  "Use only facts from the resume. Never invent or inflate employers, job titles, dates, degrees, certifications, skills, tools or numbers. If the posting asks for something the resume doesn't show, leave it out and say so instead.",
   "Adjust the professional title (personalInfo.title) and the summary to this job, without overstating the person's level.",
   "Reword, reorder and select bullet points so the most relevant come first. Keep bullets short and concrete; cut ones that don't help for this job.",
   "Use the posting's own words for skills and tools the person really has, so applicant tracking systems find them.",

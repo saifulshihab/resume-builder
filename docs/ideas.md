@@ -89,7 +89,12 @@ Effort in brackets: S = a day or less, M = a few days, L = a week or more (rough
   - Step 1 shipped: builder links (`lib/resume-link.ts`, `resumeLinkUrl` for the server) and the "Add the
     resume from this link?" dialog (`resume-builder/import-link.tsx`). Opening a link adds a new resume.
   - Step 2 shipped: "Tailor to a job with AI…" in the header menu (`resume-builder/tailor-dialog.tsx`,
-    `lib/tailoring.ts`). The connector hint in the dialog and the FAQ entry wait for step 3.
+    `lib/tailoring.ts`).
+  - Step 3 shipped: the MCP server at `/mcp` (`app/mcp/route.ts`, `lib/mcp/`) with `show_resume` and the
+    `tailor_resume` prompt, the connector address in the "Tailor" dialog, and an FAQ entry. Next: try it from
+    Claude and ChatGPT on a Vercel preview, then step 4 (in-chat preview). For step 4, note that
+    `next.config.ts` sends `X-Frame-Options: DENY`; an MCP Apps view served from this site would need an
+    exception.
 
 ## Sharing
 

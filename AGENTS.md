@@ -42,7 +42,11 @@ check the generated PDF (see "PDF output").
   adds it as a new resume; it never overwrites one.
 - `lib/tailoring.ts` — tailoring a resume to a job with the user's own AI: the rules, a format guide generated from
   `SECTION_DEFS`, the copy/paste prompt and the reader for the AI's answer (`resume-builder/tailor-dialog.tsx`).
-  The MCP server will reuse the rules and the format guide; keep them truthfulness-first.
+  The MCP server reuses the rules; keep them truthfulness-first.
+- `app/mcp/route.ts`, `lib/mcp/` — the MCP server (`mcp-handler` v2, `@modelcontextprotocol/server` v2, zod 4):
+  server instructions, the `tailor_resume` prompt and the `show_resume` tool, whose input schema is generated from
+  `SECTION_DEFS` (`lib/mcp/resume-schema.ts`). Stateless; it must never store or log resumes. Links use the
+  request's origin, so a preview deployment links to its own builder.
 - `components/resume-builder/` — builder UI: shell and header, `editor/` (the left panel: Content tab), `design/`
   (Design tab: template, accent, font, spacing, paper, with thumbnails) and `preview/`.
 - `components/resume-builder/preview/resume-document.tsx` — the printable resume. Its templates are entries
