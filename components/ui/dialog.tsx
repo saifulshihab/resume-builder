@@ -35,7 +35,7 @@ export function Dialog({
           role={role}
           finalFocus={opener}
           className={cn(
-            "bg-raised shadow-modal fixed top-20 left-1/2 z-50 flex w-[calc(100%-32px)] -translate-x-1/2 flex-col gap-3.5 rounded-xl p-5 outline-none",
+            "bg-raised shadow-modal fixed top-20 left-1/2 z-50 flex max-h-[calc(100dvh-6rem)] w-[calc(100%-32px)] -translate-x-1/2 flex-col gap-3.5 overflow-y-auto rounded-xl p-5 outline-none",
             "transition-[opacity,translate] duration-150 data-[ending-style]:translate-y-1 data-[ending-style]:opacity-0 data-[starting-style]:translate-y-1 data-[starting-style]:opacity-0",
             width
           )}

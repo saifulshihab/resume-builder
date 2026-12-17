@@ -55,7 +55,7 @@ Effort in brackets: S = a day or less, M = a few days, L = a week or more (rough
 - [ ] **10. Optional AI rewriting with the user's own API key** (M). The browser calls the AI provider
       directly: no backend, no AI cost for us.
   - Store the key only on the user's device and tell them where it goes.
-- [ ] **23. Tailor to a job with the user's own AI assistant** (L). People connect Claude or ChatGPT to the
+- [x] **11. Tailor to a job with the user's own AI assistant** (L). People connect Claude or ChatGPT to the
       app, paste a job description and get a tailored copy of their resume that opens in the builder.
       Their assistant does the writing: no AI cost for us, no API key.
   - **Remote MCP server** at `/mcp`, a stateless Next.js route handler (`mcp-handler` v2 +
@@ -69,7 +69,7 @@ Effort in brackets: S = a day or less, M = a few days, L = a week or more (rough
   - **Link**: `/builder#import=<data>`, the resume JSON compressed with `CompressionStream("deflate")`
     (its checksum catches a link the AI copied wrong) and base64url-encoded. The part after `#` never
     reaches our server. Opening it asks first, then adds a **new** resume (`createResume` with content)
-    and clears the hash; it never overwrites one. The same encoder can serve idea 12 (share by link).
+    and clears the hash; it never overwrites one. The same encoder can serve idea 13 (share by link).
   - **In-chat preview** (MCP Apps, `@modelcontextprotocol/ext-apps`): a `ui://` resource shows the resume
     and an "Open in Resume Builder" button (`app.openLink`), so the AI never retypes the long link.
     First try reusing `resume-document.tsx` by serving a Next page as the widget (`<base href>` + CSP
@@ -84,32 +84,47 @@ Effort in brackets: S = a day or less, M = a few days, L = a week or more (rough
   - Suggested order: link + import first (useful alone), then the copy/paste dialog, then the MCP server,
     then the preview. Test locally with MCP Inspector and the ext-apps basic host. A real Claude or
     ChatGPT connector needs a public URL (Vercel preview or a tunnel).
+  - Decided: the tailored resume keeps the source file's template and style; pasted text or a PDF gets the
+    defaults. The AI changes the design only when asked.
+  - Step 1 shipped: builder links (`lib/resume-link.ts`, `resumeLinkUrl` for the server) and the "Add the
+    resume from this link?" dialog (`resume-builder/import-link.tsx`). Opening a link adds a new resume.
+  - Step 2 shipped: "Tailor to a job with AI…" in the header menu (`resume-builder/tailor-dialog.tsx`,
+    `lib/tailoring.ts`).
+  - Step 3 shipped: the MCP server at `/mcp` (`app/mcp/route.ts`, `lib/mcp/`) with `show_resume` and the
+    `tailor_resume` prompt, the connector address in the "Tailor" dialog, and an FAQ entry. Tested end to end
+    with Claude on a Vercel preview (2026-12-17): it tailored a resume and the link opened it in the builder.
+  - Step 4 shipped: the in-chat preview card (`lib/mcp/preview-view.ts`, `lib/mcp/resume-html.ts`). It is a
+    self-contained view with a hand-written protocol script rather than the `ext-apps` App bundle, so there is
+    no build step and no CSP exception; `X-Frame-Options` needed no change because hosts render the view's
+    HTML themselves rather than framing this site.
+  - Shipped (PR #2): all four steps. Tested end to end in Claude on a Vercel preview (2026-12-17): it tailored a
+    resume, the preview card showed it, and the card's button opened it in the builder. ChatGPT not tried yet.
 
 ## Sharing
 
-- [ ] **11. More export formats** (S–M). Plain text for job application forms, Markdown, and Word (.docx)
+- [ ] **12. More export formats** (S–M). Plain text for job application forms, Markdown, and Word (.docx)
       for portals that require it.
-- [ ] **12. Share by link** (M). Compress the resume into the URL after `#`, which browsers don't send to the
+- [ ] **13. Share by link** (M). Compress the resume into the URL after `#`, which browsers don't send to the
       server.
   - Long resumes make long links; opening a link must not overwrite the viewer's own resume without asking.
-- [ ] **13. Cover letter builder** (L). Reuses the personal details and resume style.
-- [ ] **14. Import from LinkedIn** (M). Read LinkedIn's "download your data" ZIP of CSV files (PDF import is
+- [ ] **14. Cover letter builder** (L). Reuses the personal details and resume style.
+- [ ] **15. Import from LinkedIn** (M). Read LinkedIn's "download your data" ZIP of CSV files (PDF import is
       much harder to get right).
 
 ## Polish
 
-- [ ] **15. Date format and "Present" label options** (S). "Mar 2022" or "03/2022"; custom wording for current
+- [ ] **16. Date format and "Present" label options** (S). "Mar 2022" or "03/2022"; custom wording for current
       roles.
-- [ ] **16. Headings in other languages, right-to-left support** (M).
-- [ ] **17. Optional photo** (S–M). Common in Europe; only on templates where ATS readability doesn't matter.
-- [ ] **18. Works offline, installable app** (S). The manifest exists; needs a service worker.
-- [ ] **19. Keep open tabs in sync** (S). Listen for storage changes so two tabs don't overwrite each other.
+- [ ] **17. Headings in other languages, right-to-left support** (M).
+- [ ] **18. Optional photo** (S–M). Common in Europe; only on templates where ATS readability doesn't matter.
+- [ ] **19. Works offline, installable app** (S). The manifest exists; needs a service worker.
+- [ ] **20. Keep open tabs in sync** (S). Listen for storage changes so two tabs don't overwrite each other.
 
 ## Needs a backend (changes the product)
 
 These break the "no account, your data stays on your device" promise. Hold off unless the product changes
 direction.
 
-- [ ] **20. Accounts and cloud sync** (L).
-- [ ] **21. Hosted public resume page** (L).
-- [ ] **22. View analytics** (M).
+- [ ] **21. Accounts and cloud sync** (L).
+- [ ] **22. Hosted public resume page** (L).
+- [ ] **23. View analytics** (M).

@@ -13,6 +13,8 @@ A clean, professional resume editor with real-time preview and one-click PDF exp
 - **Bullet points** — start a line with `-` in a description to make it a bullet
 - **Works on mobile** — switch between Edit and Preview on small screens
 - **No account required** — free to use, nothing to sign up for
+- **Tailor to a job with your own AI** — copy a prompt into any AI chat, or connect Claude, ChatGPT or another
+  assistant to the MCP server at `/mcp`; the tailored resume opens as a new resume via a link
 
 ## Routes
 
@@ -20,6 +22,21 @@ A clean, professional resume editor with real-time preview and one-click PDF exp
 | ---------- | ------------- |
 | `/`        | Landing page  |
 | `/builder` | Resume editor |
+| `/mcp`     | MCP server    |
+
+## AI connector (MCP)
+
+`/mcp` is a stateless [MCP](https://modelcontextprotocol.io) server (`app/mcp/route.ts`, `lib/mcp/`). Add
+`https://<your-domain>/mcp` as a custom connector in Claude, ChatGPT or another MCP client, then ask it to tailor
+your resume to a job posting. The assistant does the writing with its own model; the server only gives it the
+tailoring rules and the resume format, and its `show_resume` tool turns the result into a builder link. The
+resume is packed after the link's `#`, so it never reaches the server when the link is opened, and the server
+stores and logs nothing. A `tailor_resume` prompt is included for clients that show prompts. In hosts that
+support [MCP Apps](https://modelcontextprotocol.io/extensions/apps/build) (Claude, ChatGPT, VS Code…), the tool
+also shows a preview card of the tailored resume with an "Open in Resume Builder" button, so the AI never has
+to retype the link.
+
+To try it locally: `npx @modelcontextprotocol/inspector --cli http://localhost:3000/mcp --transport http --method tools/list`.
 
 ## Tech Stack
 
@@ -81,6 +98,8 @@ app/
   globals.css             # Design tokens + print rules
   builder/
     page.tsx              # Resume editor page
+  mcp/
+    route.ts              # MCP server for AI assistants
 components/
   landing/
     builder-demo.tsx      # Live builder demo, rendered only in the browser
@@ -107,6 +126,9 @@ lib/
   print.ts                # "Download PDF" (browser print)
   site.ts                 # Site URL, name, SEO copy and shared metadata
   faq.ts                  # FAQ shown on the landing page and in JSON-LD
+  resume-link.ts          # A resume packed into a /builder#import=… link
+  tailoring.ts            # Tailoring rules, format guide, copy/paste prompt
+  mcp/                    # MCP server: tools, prompt, resume schema
 types/
   resume.ts               # TypeScript types
 ```

@@ -12,6 +12,7 @@ import {
   FolderOpen,
   Redo2,
   RotateCcw,
+  Sparkles,
   Undo2,
 } from "lucide-react";
 import { useRef, useState, type ChangeEvent, type ReactNode } from "react";
@@ -33,6 +34,7 @@ import {
   type OpenedResume,
 } from "@/lib/resume-file";
 import { ResumeSwitcher } from "./resume-switcher";
+import { TailorDialog } from "./tailor-dialog";
 import { useIsApple } from "./undo-shortcuts";
 
 type Confirm = "sample" | "clear" | "open-file" | null;
@@ -45,6 +47,7 @@ export function BuilderHeader() {
   const { resume, dispatch, undo, redo, canUndo, canRedo } = useResume();
   const apple = useIsApple();
   const [confirm, setConfirm] = useState<Confirm>(null);
+  const [tailoring, setTailoring] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   // Kept after the dialogs close so their text doesn't vanish mid-animation.
   const [openedFile, setOpenedFile] = useState<OpenedFile | null>(null);
@@ -137,6 +140,11 @@ export function BuilderHeader() {
             <Ellipsis className="size-4" aria-hidden />
           </MenuTrigger>
           <MenuPopup align="end">
+            <MenuItem onClick={() => setTailoring(true)}>
+              <Sparkles aria-hidden />
+              Tailor to a job with AI…
+            </MenuItem>
+            <MenuSeparator />
             <MenuItem onClick={() => saveFile("resume-builder")}>
               <FileDown aria-hidden />
               Save as file
@@ -179,6 +187,7 @@ export function BuilderHeader() {
         </Button>
       </div>
 
+      <TailorDialog open={tailoring} onOpenChange={setTailoring} />
       <ConfirmDialog
         open={confirm === "sample"}
         onOpenChange={(open) => !open && setConfirm(null)}

@@ -4,7 +4,10 @@ import type { FormEvent, ReactNode } from "react";
 import { Button } from "./button";
 import { Dialog, DialogFooter } from "./dialog";
 
-/** Confirmation for destructive actions: title, explanation and a red button. */
+/**
+ * Confirmation: title, explanation and a button. Red for destructive actions;
+ * `tone="primary"` for ones that lose nothing, such as adding a resume.
+ */
 export function ConfirmDialog({
   open,
   onOpenChange,
@@ -12,6 +15,7 @@ export function ConfirmDialog({
   body,
   confirmLabel,
   onConfirm,
+  tone = "danger",
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -19,6 +23,7 @@ export function ConfirmDialog({
   body: ReactNode;
   confirmLabel: string;
   onConfirm: () => void;
+  tone?: "danger" | "primary";
 }) {
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -26,14 +31,19 @@ export function ConfirmDialog({
     onOpenChange(false);
   };
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title={title} role="alertdialog">
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={title}
+      role={tone === "danger" ? "alertdialog" : "dialog"}
+    >
       <form onSubmit={submit} className="flex flex-col gap-4">
         <p className="text-ink-2 m-0 text-sm leading-normal">{body}</p>
         <DialogFooter>
           <Button size="lg" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button size="lg" variant="danger" type="submit" autoFocus>
+          <Button size="lg" variant={tone} type="submit" autoFocus>
             {confirmLabel}
           </Button>
         </DialogFooter>

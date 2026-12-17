@@ -2,16 +2,10 @@
 
 import { Globe, GithubIcon, LinkedinIcon, Mail, MapPin, Phone } from "lucide-react";
 import type { CSSProperties, ReactNode, Ref } from "react";
-import {
-  formatDate,
-  formatDateRange,
-  parseDescription,
-  toHref,
-  toTelHref,
-} from "@/lib/resume-format";
+import { parseDescription, toHref, toTelHref } from "@/lib/resume-format";
 import { pageGeometry } from "@/lib/pagination";
 import { accentOf, fontOf, marginsOf, paperOf, spacingOf, textSizeOf } from "@/lib/styles";
-import { isItemEmpty } from "@/lib/sections";
+import { hasContent, toEntries, type Entry } from "@/lib/resume-entries";
 import { cn } from "@/lib/utils";
 import type {
   ListSection,
@@ -111,11 +105,6 @@ export function ResumeDocument({
       </div>
     </article>
   );
-}
-
-function hasContent(section: ResumeSection): boolean {
-  if (section.type === "summary") return section.content.trim() !== "";
-  return section.items.some((item) => !isItemEmpty(item));
 }
 
 /**
@@ -329,16 +318,6 @@ function sectionBlocks(section: ResumeSection, look: Look): ReactNode[] {
   return listSectionBlocks(section, look);
 }
 
-interface Entry {
-  id: string;
-  title: string;
-  subtitle: string;
-  date: string;
-  location: string;
-  url: string;
-  description: string;
-}
-
 function listSectionBlocks(section: ListSection, look: Look): ReactNode[] {
   switch (section.type) {
     // Skills and languages are short, so each section is a single block.
@@ -375,66 +354,6 @@ function listSectionBlocks(section: ListSection, look: Look): ReactNode[] {
       return toEntries(section)
         .filter((entry) => [entry.title, entry.subtitle, entry.description].some((v) => v.trim()))
         .map((entry) => <EntryBlock key={entry.id} entry={entry} look={look.entry} />);
-  }
-}
-
-/** Maps each entry type onto the shared title / subtitle / date layout. */
-function toEntries(section: ListSection): Entry[] {
-  const blank = { subtitle: "", date: "", location: "", url: "", description: "" };
-  switch (section.type) {
-    case "experience":
-      return section.items.map((i) => ({
-        ...blank,
-        id: i.id,
-        title: i.position,
-        subtitle: i.company,
-        date: formatDateRange(i.startDate, i.endDate, i.current),
-        location: i.location,
-        description: i.description,
-      }));
-    case "education":
-      return section.items.map((i) => ({
-        ...blank,
-        id: i.id,
-        title: i.school,
-        subtitle: [[i.degree, i.field].filter(Boolean).join(" in "), i.gpa && `GPA: ${i.gpa}`]
-          .filter(Boolean)
-          .join(" · "),
-        date: formatDateRange(i.startDate, i.endDate),
-        location: i.location,
-        description: i.description,
-      }));
-    case "projects":
-      return section.items.map((i) => ({
-        ...blank,
-        id: i.id,
-        title: i.name,
-        subtitle: i.role,
-        date: formatDateRange(i.startDate, i.endDate),
-        url: i.url,
-        description: i.description,
-      }));
-    case "certifications":
-      return section.items.map((i) => ({
-        ...blank,
-        id: i.id,
-        title: i.name,
-        subtitle: i.issuer,
-        date: formatDate(i.date),
-        url: i.url,
-      }));
-    case "custom":
-      return section.items.map((i) => ({
-        ...blank,
-        id: i.id,
-        title: i.title,
-        subtitle: i.subtitle,
-        date: formatDateRange(i.startDate, i.endDate),
-        location: i.location,
-        description: i.description,
-      }));
-    default:
-      return [];
   }
 }
 

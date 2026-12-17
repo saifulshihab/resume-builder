@@ -37,6 +37,21 @@ check the generated PDF (see "PDF output").
   to the same field are grouped by `editGroup`. Restoring saved data uses `RESET`, which isn't an undo step.
 - `lib/resume-file.ts` — "Save as file" / "Open file" (own format = the stored shape); `lib/json-resume.ts` —
   JSON Resume import/export. Opened files always go through `parseResume`.
+- `lib/resume-link.ts` — a resume packed into a builder link (`/builder#import=…`, deflated + base64url, after
+  `#` so it never reaches the server), e.g. from an AI assistant. `resume-builder/import-link.tsx` asks, then
+  adds it as a new resume; it never overwrites one.
+- `lib/tailoring.ts` — tailoring a resume to a job with the user's own AI: the rules, a format guide generated from
+  `SECTION_DEFS`, the copy/paste prompt and the reader for the AI's answer (`resume-builder/tailor-dialog.tsx`).
+  The MCP server reuses the rules; keep them truthfulness-first.
+- `app/mcp/route.ts`, `lib/mcp/` — the MCP server (`mcp-handler` v2, `@modelcontextprotocol/server` v2, zod 4):
+  server instructions, the `tailor_resume` prompt and the `show_resume` tool, whose input schema is generated from
+  `SECTION_DEFS` (`lib/mcp/resume-schema.ts`). Stateless; it must never store or log resumes. Links use the
+  request's origin, so a preview deployment links to its own builder.
+- `lib/mcp/preview-view.ts`, `lib/mcp/resume-html.ts` — the in-chat preview card (MCP Apps). The view is one
+  self-contained HTML document with a small hand-written protocol script (no bundle, no network requests, so
+  hosts need no CSP exceptions); the resume HTML is built and escaped on the server and sent in the tool
+  result's `_meta`, which the model doesn't see. `lib/resume-entries.ts` maps sections onto entries for both
+  the printable resume and this card. `preview-view.test.ts` runs the script against a fake host.
 - `components/resume-builder/` — builder UI: shell and header, `editor/` (the left panel: Content tab), `design/`
   (Design tab: template, accent, font, spacing, paper, with thumbnails) and `preview/`.
 - `components/resume-builder/preview/resume-document.tsx` — the printable resume. Its templates are entries

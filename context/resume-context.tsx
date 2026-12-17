@@ -39,12 +39,14 @@ interface ResumeContextValue {
 }
 
 interface LibraryContextValue {
+  /** False until saved resumes have been read; a resume created before then would be lost. */
+  ready: boolean;
   /** Oldest first. */
   resumes: ResumeMeta[];
   active: ResumeMeta;
   openResume: (id: string) => void;
-  /** Adds a resume and opens it: blank, or a copy of the open one. */
-  createResume: (name: string, from: "blank" | "copy") => void;
+  /** Adds a resume and opens it: blank, a copy of the open one, or the given content. */
+  createResume: (name: string, from: "blank" | "copy" | ResumeData) => void;
   renameResume: (id: string, name: string) => void;
   /** Does nothing for the last remaining resume. */
   deleteResume: (id: string) => void;
@@ -138,6 +140,7 @@ export function ResumeProvider({
     const savedContent = (id: string) => readResume(storage(), id)?.resume ?? EMPTY_RESUME;
 
     return {
+      ready: state.ready,
       resumes: state.resumes,
       active,
       openResume(id) {
@@ -163,7 +166,7 @@ export function ResumeProvider({
             name: cleanName(name),
             createdAt: now,
             updatedAt: now,
-            resume: from === "copy" ? resume : EMPTY_RESUME,
+            resume: from === "copy" ? resume : from === "blank" ? EMPTY_RESUME : from,
           },
         });
       },
@@ -188,7 +191,7 @@ export function ResumeProvider({
         });
       },
     };
-  }, [state.resumes, state.activeId, active, resume]);
+  }, [state.ready, state.resumes, state.activeId, active, resume]);
 
   return (
     <LibraryContext.Provider value={libraryValue}>
