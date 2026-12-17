@@ -59,7 +59,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${FONT_VARIABLES} antialiased`}>
+    // data-scroll-behavior: Next.js turns globals.css's smooth scrolling off
+    // during route changes, so only in-page links scroll smoothly.
+    <html lang="en" className={`${FONT_VARIABLES} antialiased`} data-scroll-behavior="smooth">
       <body>
         {children}
         <Analytics />

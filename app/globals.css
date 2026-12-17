@@ -93,6 +93,14 @@
     -webkit-font-smoothing: antialiased;
   }
 
+  /* In-page links (the landing page's navbar) glide to their section. The root
+     layout's data-scroll-behavior keeps route changes instant. */
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
   body {
     margin: 0;
   }

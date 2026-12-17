@@ -4,6 +4,7 @@ import { buttonClass } from "@/components/ui/button";
 import { WorksWith } from "@/components/landing/ai-assistants";
 import { AI_TAILORING_ID, AiTailoringSection } from "@/components/landing/ai-tailoring";
 import { BuilderDemo } from "@/components/landing/builder-demo";
+import { HomeLink } from "@/components/landing/home-link";
 import { TemplateGallery } from "@/components/landing/template-gallery";
 import { FAQS } from "@/lib/faq";
 import {
@@ -42,6 +43,14 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
   openGraph: { ...BASE_OPEN_GRAPH, url: "/", title: SITE_TITLE, description: SITE_DESCRIPTION },
 };
+
+/** The navbar's in-page links. Each section has the id and `scroll-mt-16`, clearing the sticky header. */
+const SECTION_LINKS = [
+  { id: "features", label: "Features" },
+  { id: "templates", label: "Templates" },
+  { id: AI_TAILORING_ID, label: "AI tailoring" },
+  { id: "faq", label: "FAQ" },
+];
 
 /**
  * Structured data for search engines: the site, the app (free, runs in the
@@ -113,15 +122,26 @@ export default function LandingPage() {
       {/* Navbar */}
       <header className="bg-canvas/90 sticky top-0 z-50 border-b backdrop-blur-sm">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3">
-          <Link
-            href="/"
-            className="text-ink hover:text-accent flex items-center gap-2 rounded-md no-underline transition-colors"
-          >
+          <HomeLink className="text-ink hover:text-accent flex items-center gap-2 rounded-md no-underline transition-colors">
             <span className="bg-accent flex size-7 items-center justify-center rounded-md text-white">
               <FileText className="size-4" aria-hidden />
             </span>
             <span className="font-semibold tracking-tight">Resume Builder</span>
-          </Link>
+          </HomeLink>
+          <nav aria-label="On this page" className="hidden md:block">
+            <ul className="m-0 flex list-none items-center gap-1 p-0">
+              {SECTION_LINKS.map((link) => (
+                <li key={link.id}>
+                  <a
+                    href={`#${link.id}`}
+                    className="text-muted hover:bg-hover hover:text-ink rounded-md px-3 py-1.5 text-sm font-medium no-underline transition-colors"
+                  >
+                    {link.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
           <div className="flex items-center gap-2">
             <ExternalLink
               href={REPO_URL}
@@ -218,7 +238,7 @@ export default function LandingPage() {
       </section>
 
       {/* Features */}
-      <section className="bg-sidebar border-t px-6 py-20">
+      <section id="features" className="bg-sidebar scroll-mt-16 border-t px-6 py-20">
         <div className="mx-auto max-w-6xl">
           <p className="text-muted mb-3 text-center text-sm font-medium tracking-widest uppercase">
             Everything you need
@@ -277,7 +297,7 @@ export default function LandingPage() {
       </section>
 
       {/* Templates */}
-      <section className="border-t px-6 py-20 print:hidden">
+      <section id="templates" className="scroll-mt-16 border-t px-6 py-20 print:hidden">
         <div className="mx-auto max-w-6xl">
           <p className="text-muted mb-3 text-center text-sm font-medium tracking-widest uppercase">
             Templates
@@ -340,7 +360,11 @@ export default function LandingPage() {
       </section>
 
       {/* FAQ */}
-      <section className="bg-sidebar border-t px-6 py-20" aria-labelledby="faq-heading">
+      <section
+        id="faq"
+        className="bg-sidebar scroll-mt-16 border-t px-6 py-20"
+        aria-labelledby="faq-heading"
+      >
         <div className="mx-auto max-w-3xl">
           <h2
             id="faq-heading"
@@ -387,15 +411,12 @@ function SiteFooter() {
     <footer className="border-t">
       <div className="text-muted mx-auto flex max-w-6xl flex-col items-center gap-4 px-6 py-8 text-sm sm:flex-row sm:justify-between">
         <div className="flex items-center gap-2">
-          <Link
-            href="/"
-            className="text-ink hover:text-accent flex items-center gap-2 rounded-md no-underline transition-colors"
-          >
+          <HomeLink className="text-ink hover:text-accent flex items-center gap-2 rounded-md no-underline transition-colors">
             <span className="bg-accent flex size-6 items-center justify-center rounded-md text-white">
               <FileText className="size-3.5" aria-hidden />
             </span>
             <span className="font-semibold">{SITE_NAME}</span>
-          </Link>
+          </HomeLink>
           <span aria-hidden>&middot;</span>
           <span>Free &amp; open source</span>
         </div>
