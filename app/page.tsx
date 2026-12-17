@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { buttonClass } from "@/components/ui/button";
+import { WorksWith } from "@/components/landing/ai-assistants";
+import { AI_TAILORING_ID, AiTailoringSection } from "@/components/landing/ai-tailoring";
 import { BuilderDemo } from "@/components/landing/builder-demo";
+import { TemplateGallery } from "@/components/landing/template-gallery";
 import { FAQS } from "@/lib/faq";
 import {
   AUTHOR_NAME,
@@ -19,9 +22,13 @@ import {
   CloudCheck,
   Download,
   FileText,
+  Files,
+  FolderOpen,
   GithubIcon,
   LayoutList,
+  Palette,
   ServerOff,
+  Sparkles,
   ShieldCheck,
   Smartphone,
   UserRoundX,
@@ -63,10 +70,14 @@ const JSON_LD = {
       isAccessibleForFree: true,
       offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
       featureList: [
-        "Live A4 preview",
+        "Live preview on A4 or US Letter pages",
+        "Templates with a choice of accent colour, font, spacing, text size and margins",
         "Custom sections with drag-and-drop reordering",
         "ATS-friendly PDF export",
+        "Several resumes, with undo and redo",
         "Autosave in the browser",
+        "Save and open resume files; JSON Resume import and export",
+        "Tailoring to a job with your own AI assistant",
         "No sign-up",
       ],
       image: `${SITE_URL}/opengraph-image`,
@@ -93,21 +104,24 @@ const JSON_LD = {
 
 export default function LandingPage() {
   return (
-    <div className="min-h-screen bg-white">
+    <div className="bg-canvas min-h-screen">
       <script
         type="application/ld+json"
         // Escape "<" so the JSON can never close the script tag early.
         dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD).replace(/</g, "\\u003c") }}
       />
       {/* Navbar */}
-      <header className="sticky top-0 z-50 border-b bg-white/90 backdrop-blur-sm">
+      <header className="bg-canvas/90 sticky top-0 z-50 border-b backdrop-blur-sm">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3">
-          <div className="flex items-center gap-2">
+          <Link
+            href="/"
+            className="text-ink hover:text-accent flex items-center gap-2 rounded-md no-underline transition-colors"
+          >
             <span className="bg-accent flex size-7 items-center justify-center rounded-md text-white">
               <FileText className="size-4" aria-hidden />
             </span>
             <span className="font-semibold tracking-tight">Resume Builder</span>
-          </div>
+          </Link>
           <div className="flex items-center gap-2">
             <ExternalLink
               href={REPO_URL}
@@ -126,22 +140,42 @@ export default function LandingPage() {
 
       {/* Hero */}
       <section className="mx-auto max-w-6xl px-6 pt-20 pb-10 text-center">
-        <div className="mb-5 inline-flex items-center gap-1.5 rounded-full border bg-gray-50 px-3 py-1 text-xs text-gray-500">
-          <span className="h-1.5 w-1.5 rounded-full bg-green-500" />
-          Free &middot; No signup &middot; Open source
+        <div className="mb-5 flex flex-wrap items-center justify-center gap-2">
+          <span className="bg-sidebar text-muted inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs">
+            <span className="bg-success h-1.5 w-1.5 rounded-full" />
+            Free &middot; No signup &middot; Open source
+          </span>
+          <a
+            href={`#${AI_TAILORING_ID}`}
+            className="border-accent-tint bg-accent-tint/60 text-accent hover:bg-accent-tint inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium no-underline transition-colors"
+          >
+            <Sparkles className="size-3.5" aria-hidden />
+            New: tailor it to any job with your AI assistant
+            <ArrowRight className="size-3" aria-hidden />
+          </a>
         </div>
-        <h1 className="mb-4 text-5xl font-bold tracking-tight text-gray-900 md:text-6xl">
+        <h1 className="text-ink mb-4 text-5xl font-bold tracking-tight md:text-6xl">
           Build your resume <br />
-          <span className="text-gray-400">in minutes</span>
+          <span className="text-faint">in minutes</span>
         </h1>
-        <p className="mx-auto mb-8 max-w-lg text-lg text-gray-500">
+        <p className="text-muted mx-auto mb-8 max-w-lg text-lg">
           Fill in your details, arrange your sections the way you like, and watch a polished resume
           take shape as you type. Download it as a PDF when you&apos;re ready.
         </p>
-        <Link href="/builder" className={buttonClass({ variant: "primary", size: "xl" })}>
-          Start Building for Free
-          <ArrowRight className="h-4 w-4" />
-        </Link>
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          <Link href="/builder" className={buttonClass({ variant: "primary", size: "xl" })}>
+            Start Building for Free
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+          <a
+            href={`#${AI_TAILORING_ID}`}
+            className={buttonClass({ variant: "secondary", size: "xl" })}
+          >
+            <Sparkles className="h-4 w-4" aria-hidden />
+            Tailor with your AI
+          </a>
+        </div>
+        <WorksWith className="mt-6 justify-center" />
       </section>
 
       {/* Showcase */}
@@ -149,17 +183,17 @@ export default function LandingPage() {
           and the accessibility tree. */}
       <section className="mx-auto max-w-6xl px-6 pb-20 print:hidden" aria-hidden inert>
         <div
-          className="overflow-hidden rounded-2xl border border-gray-200 shadow-2xl shadow-gray-200/80"
+          className="border-line shadow-line/80 overflow-hidden rounded-2xl border shadow-2xl"
           style={{ height: 520 }}
         >
           {/* Browser chrome */}
-          <div className="flex items-center gap-1.5 border-b bg-gray-50 px-4 py-2.5">
+          <div className="bg-sidebar flex items-center gap-1.5 border-b px-4 py-2.5">
             <div className="h-3 w-3 rounded-full bg-red-400/90" />
             <div className="h-3 w-3 rounded-full bg-yellow-400/90" />
             <div className="h-3 w-3 rounded-full bg-green-400/90" />
             <div className="mx-auto min-w-0 flex-1 text-center">
               {/* The deployment's own address (see SITE_URL), so it follows domain changes. */}
-              <span className="inline-block max-w-full truncate rounded-md border bg-white px-4 py-0.5 align-middle text-xs whitespace-nowrap text-gray-400 shadow-sm sm:px-10">
+              <span className="bg-canvas text-faint inline-block max-w-full truncate rounded-md border px-4 py-0.5 align-middle text-xs whitespace-nowrap shadow-sm sm:px-10">
                 {new URL(SITE_URL).host}/builder
               </span>
             </div>
@@ -184,19 +218,24 @@ export default function LandingPage() {
       </section>
 
       {/* Features */}
-      <section className="border-t bg-gray-50 px-6 py-20">
+      <section className="bg-sidebar border-t px-6 py-20">
         <div className="mx-auto max-w-6xl">
-          <p className="mb-3 text-center text-sm font-medium tracking-widest text-gray-400 uppercase">
+          <p className="text-muted mb-3 text-center text-sm font-medium tracking-widest uppercase">
             Everything you need
           </p>
-          <h2 className="mx-auto mb-12 max-w-2xl text-center text-3xl font-bold tracking-tight text-balance text-gray-900">
+          <h2 className="text-ink mx-auto mb-12 max-w-2xl text-center text-3xl font-bold tracking-tight text-balance">
             A resume builder that gets out of your way
           </h2>
           <div className="grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
             <Feature
               icon={<Zap className="h-5 w-5" />}
-              title="Live A4 preview"
-              description="Every keystroke updates a true-to-size page, with guides that show exactly where each page ends."
+              title="Live, true-to-size preview"
+              description="Every keystroke updates an A4 or US Letter page, with guides that show exactly where each page ends."
+            />
+            <Feature
+              icon={<Palette className="h-5 w-5" />}
+              title="Templates and styles"
+              description="Pick Classic, Compact or Modern, then choose the accent colour, font, spacing, text size and margins."
             />
             <Feature
               icon={<LayoutList className="h-5 w-5" />}
@@ -209,9 +248,19 @@ export default function LandingPage() {
               description="Real, selectable text that applicant tracking systems can read, in a layout recruiters can scan. No watermarks, no limits."
             />
             <Feature
+              icon={<Files className="h-5 w-5" />}
+              title="A resume for every job"
+              description="Keep several resumes side by side. Duplicate one to tailor it for a role, and undo any change you regret."
+            />
+            <Feature
               icon={<CloudCheck className="h-5 w-5" />}
               title="Saved as you type"
               description="Your work is saved automatically, so you can close the tab and pick up where you left off."
+            />
+            <Feature
+              icon={<FolderOpen className="h-5 w-5" />}
+              title="Yours to keep"
+              description="Save a copy as a file and open it on another device, or bring your data in and out as JSON Resume."
             />
             <Feature
               icon={<Smartphone className="h-5 w-5" />}
@@ -227,6 +276,25 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* Templates */}
+      <section className="border-t px-6 py-20 print:hidden">
+        <div className="mx-auto max-w-6xl">
+          <p className="text-muted mb-3 text-center text-sm font-medium tracking-widest uppercase">
+            Templates
+          </p>
+          <h2 className="text-ink mx-auto mb-4 max-w-2xl text-center text-3xl font-bold tracking-tight text-balance">
+            Pick a look, change it any time
+          </h2>
+          <p className="text-muted mx-auto mb-12 max-w-xl text-center text-lg leading-relaxed">
+            Every template is a single column of real text that applicant tracking systems can read.
+            Switch between them in the Design tab without retyping a thing.
+          </p>
+          <TemplateGallery />
+        </div>
+      </section>
+
+      <AiTailoringSection />
+
       {/* Privacy */}
       <section className="px-6 py-20">
         <div className="mx-auto grid max-w-6xl items-center gap-10 lg:grid-cols-[1fr_1.2fr]">
@@ -234,10 +302,8 @@ export default function LandingPage() {
             <span className="bg-accent-tint text-accent mb-4 flex size-11 items-center justify-center rounded-xl">
               <ShieldCheck className="size-6" aria-hidden />
             </span>
-            <h2 className="mb-3 text-3xl font-bold tracking-tight text-gray-900">
-              Private by design
-            </h2>
-            <p className="text-lg leading-relaxed text-gray-500">
+            <h2 className="text-ink mb-3 text-3xl font-bold tracking-tight">Private by design</h2>
+            <p className="text-muted text-lg leading-relaxed">
               A resume is full of personal details. Resume Builder has no accounts and no database:
               what you type is stored only in your own browser.
             </p>
@@ -251,7 +317,7 @@ export default function LandingPage() {
             <PrivacyPoint
               icon={<ServerOff className="size-5" aria-hidden />}
               title="Your resume stays on your device"
-              description="Its content is never uploaded. Your browser creates the PDF itself."
+              description="Its content is never uploaded, and your browser creates the PDF itself. If you tailor it with an AI, it goes only to the AI you choose; our connector passes it on without storing it."
             />
             <PrivacyPoint
               icon={<GithubIcon className="size-5" aria-hidden />}
@@ -274,25 +340,25 @@ export default function LandingPage() {
       </section>
 
       {/* FAQ */}
-      <section className="border-t bg-gray-50 px-6 py-20" aria-labelledby="faq-heading">
+      <section className="bg-sidebar border-t px-6 py-20" aria-labelledby="faq-heading">
         <div className="mx-auto max-w-3xl">
           <h2
             id="faq-heading"
-            className="mb-8 text-center text-3xl font-bold tracking-tight text-gray-900"
+            className="text-ink mb-8 text-center text-3xl font-bold tracking-tight"
           >
             Frequently asked questions
           </h2>
-          <div className="divide-y rounded-xl border bg-white">
+          <div className="bg-canvas divide-y rounded-xl border">
             {FAQS.map((faq) => (
               <details key={faq.question} className="group px-5">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 font-medium text-gray-900 [&::-webkit-details-marker]:hidden">
+                <summary className="text-ink flex cursor-pointer list-none items-center justify-between gap-4 py-4 font-medium [&::-webkit-details-marker]:hidden">
                   {faq.question}
                   <ChevronDown
-                    className="size-4 shrink-0 text-gray-400 transition-transform group-open:rotate-180"
+                    className="text-faint size-4 shrink-0 transition-transform group-open:rotate-180"
                     aria-hidden
                   />
                 </summary>
-                <p className="m-0 pb-4 text-sm leading-relaxed text-gray-500">{faq.answer}</p>
+                <p className="text-muted m-0 pb-4 text-sm leading-relaxed">{faq.answer}</p>
               </details>
             ))}
           </div>
@@ -301,10 +367,10 @@ export default function LandingPage() {
 
       {/* Bottom CTA */}
       <section className="border-t px-6 py-24 text-center">
-        <h2 className="mb-3 text-4xl font-bold tracking-tight text-balance text-gray-900">
+        <h2 className="text-ink mb-3 text-4xl font-bold tracking-tight text-balance">
           Ready to land your next role?
         </h2>
-        <p className="mb-8 text-gray-500">Takes less than 5 minutes. No account needed.</p>
+        <p className="text-muted mb-8">No account needed. Your resume stays in your browser.</p>
         <Link href="/builder" className={buttonClass({ variant: "primary", size: "xl" })}>
           Build My Resume
           <ArrowRight className="h-4 w-4" />
@@ -321,10 +387,15 @@ function SiteFooter() {
     <footer className="border-t">
       <div className="text-muted mx-auto flex max-w-6xl flex-col items-center gap-4 px-6 py-8 text-sm sm:flex-row sm:justify-between">
         <div className="flex items-center gap-2">
-          <span className="bg-accent flex size-6 items-center justify-center rounded-md text-white">
-            <FileText className="size-3.5" aria-hidden />
-          </span>
-          <span className="text-ink font-semibold">{SITE_NAME}</span>
+          <Link
+            href="/"
+            className="text-ink hover:text-accent flex items-center gap-2 rounded-md no-underline transition-colors"
+          >
+            <span className="bg-accent flex size-6 items-center justify-center rounded-md text-white">
+              <FileText className="size-3.5" aria-hidden />
+            </span>
+            <span className="font-semibold">{SITE_NAME}</span>
+          </Link>
           <span aria-hidden>&middot;</span>
           <span>Free &amp; open source</span>
         </div>
@@ -358,11 +429,11 @@ function PrivacyPoint({
   description: React.ReactNode;
 }) {
   return (
-    <li className="flex gap-3 rounded-xl border bg-white p-4">
+    <li className="bg-canvas flex gap-3 rounded-xl border p-4">
       <span className="text-accent mt-0.5 shrink-0">{icon}</span>
       <div>
-        <p className="m-0 font-semibold text-gray-900">{title}</p>
-        <p className="m-0 mt-1 text-sm leading-relaxed text-gray-500">{description}</p>
+        <p className="text-ink m-0 font-semibold">{title}</p>
+        <p className="text-muted m-0 mt-1 text-sm leading-relaxed">{description}</p>
       </div>
     </li>
   );
@@ -403,11 +474,11 @@ function Feature({
 }) {
   return (
     <div>
-      <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl border bg-white shadow-sm">
+      <div className="bg-canvas mb-4 flex h-10 w-10 items-center justify-center rounded-xl border shadow-sm">
         {icon}
       </div>
-      <h3 className="mb-2 font-semibold text-gray-900">{title}</h3>
-      <p className="text-sm leading-relaxed text-gray-500">{description}</p>
+      <h3 className="text-ink mb-2 font-semibold">{title}</h3>
+      <p className="text-muted text-sm leading-relaxed">{description}</p>
     </div>
   );
 }
