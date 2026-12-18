@@ -66,7 +66,7 @@ function omitId<T extends { id: string }>(value: T): Omit<T, "id"> {
 }
 
 /** The resume without ids, which the AI doesn't need and would only have to copy. */
-function withoutIds({ template, style, personalInfo, sections }: ResumeData) {
+export function withoutIds({ template, style, personalInfo, sections }: ResumeData) {
   return {
     template,
     style,

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { POST } from "@/app/mcp/route";
 import { PREVIEW_HTML, PREVIEW_URI } from "@/lib/mcp/preview-view";
+import { toJsonResume } from "@/lib/json-resume";
+import { readResumeFile } from "@/lib/resume-file";
 import { SAMPLE_RESUME } from "@/lib/resume-reducer";
 import { decodeResumeLink, importPayloadFromHash } from "@/lib/resume-link";
 import { getListDef, SECTION_TYPES } from "@/lib/sections";
@@ -87,6 +89,21 @@ describe("MCP server", () => {
       SAMPLE_RESUME.personalInfo.name
     );
     expect(JSON.stringify(message.result.content)).not.toContain("<article");
+    expect(message.result.structuredContent.problems).toEqual([]);
+  });
+
+  it("lists likely mistakes next to the link", async () => {
+    const resume = withoutIds(SAMPLE_RESUME);
+    resume.personalInfo.email = "";
+    const { message } = await call("tools/call", {
+      name: "show_resume",
+      arguments: { name: "x", resume },
+    });
+    expect(message.result.isError).toBeFalsy();
+    expect(message.result.structuredContent.problems).toEqual(["The resume has no email address."]);
+    expect(message.result.content[0].text).toContain(
+      "Possible mistakes in this resume:\n- The resume has no email address."
+    );
   });
 
   it("tells the AI what to fix when the resume is malformed", async () => {
@@ -99,6 +116,48 @@ describe("MCP server", () => {
     expect(message.result.isError).toBe(true);
     expect(JSON.stringify(message.result.content)).toMatch(/YYYY-MM/);
   });
+
+  it("converts a JSON Resume into the format show_resume takes", async () => {
+    const { message } = await call("tools/call", {
+      name: "convert_json_resume",
+      arguments: { json_resume: toJsonResume(SAMPLE_RESUME) },
+    });
+    const text: string = message.result.content[0].text;
+    const resume = JSON.parse(text.slice(text.indexOf("{")));
+    expect(resume.personalInfo).toEqual(SAMPLE_RESUME.personalInfo);
+    expect(JSON.stringify(resume)).not.toContain('"id"');
+
+    const { message: shown } = await call("tools/call", {
+      name: "show_resume",
+      arguments: { name: "From JSON Resume", resume },
+    });
+    expect(shown.result.isError).toBeFalsy();
+  });
+
+  it("refuses to convert something that isn't a JSON Resume", async () => {
+    const { message } = await call("tools/call", {
+      name: "convert_json_resume",
+      arguments: { json_resume: { hello: "world" } },
+    });
+    expect(message.result.isError).toBe(true);
+  });
+
+  it.each(["resume-builder", "json-resume"] as const)(
+    "attaches the resume as a %s file that the builder opens",
+    async (format) => {
+      const { message } = await call("tools/call", {
+        name: "save_resume_file",
+        arguments: { resume: withoutIds(SAMPLE_RESUME), format },
+      });
+      const attached = message.result.content[1];
+      expect(attached.type).toBe("resource");
+      expect(attached.resource.mimeType).toBe("application/json");
+      expect(decodeURIComponent(attached.resource.uri)).toMatch(/Jane Doe - Resume.*\.json$/);
+      const opened = readResumeFile(attached.resource.text);
+      expect(opened.ok && opened.format).toBe(format);
+      expect(opened.ok && opened.resume.personalInfo).toEqual(SAMPLE_RESUME.personalInfo);
+    }
+  );
 
   it("gives a tailor_resume prompt with the job posting", async () => {
     const { message } = await call("prompts/get", {
