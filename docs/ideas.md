@@ -124,6 +124,33 @@ Effort in brackets: S = a day or less, M = a few days, L = a week or more (rough
     replaced version. A resume deleted elsewhere is dropped (the open one switches to the most recently edited
     of the rest). Which resume is open stays per tab.
 
+## AI assistant connector (MCP server)
+
+Website actions the MCP server can't do yet (reviewed 2026-12-18). Today it has one tool, `show_resume`: the AI
+sends a whole resume and gets a link that adds it as a new resume. The server stores nothing, and resumes
+live only in the browser, so the AI can't read or change saved resumes. Getting that would take idea 21 or a
+browser extension. Keep the server stateless.
+
+- [ ] **24. JSON Resume in the MCP server** (S). Let `show_resume` accept a JSON Resume (or add a convert
+      tool), reusing `fromJsonResume` / `toJsonResume` from `lib/json-resume.ts`. Today the AI has to convert
+      it to our format itself.
+- [ ] **25. Check a resume from chat** (S). A tool that runs the resume through `parseResume` and reports what's
+      wrong or would be dropped (bad dates, unknown sections, fields that don't fit) before a link is made.
+      Idea 7's checks could run here too.
+- [ ] **26. Resume as a file from chat** (S). Return the resume as a downloadable file in our format or JSON
+      Resume (an MCP embedded resource), reusing `serializeResume` / `resumeFileName` from
+      `lib/resume-file.ts`. Today the AI can only write the JSON out as text, and nothing checks it.
+- [ ] **27. Update an existing resume from a link** (M). A link that replaces a resume's content instead of
+      adding a new one, e.g. after tailoring the same resume again.
+  - Changes a rule from idea 11 (a link never overwrites a resume). Ask first, and make the replacement one
+    undo step.
+  - Needs a way to say which resume to update: saved files don't carry the library id today. Without one, let
+    the user pick in the import dialog.
+- [ ] **28. PDF from the server** (L). An MCP tool that returns the PDF, made with headless Chrome in a
+      serverless function.
+  - Heavy (Chromium on Vercel, cold starts). The PDF rules in AGENTS.md must hold there too: static fonts,
+    `@page` margin 0, check with `pdffonts`. Generate the PDF in memory and keep nothing.
+
 ## Needs a backend (changes the product)
 
 These break the "no account, your data stays on your device" promise. Hold off unless the product changes
