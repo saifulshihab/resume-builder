@@ -34,7 +34,9 @@ resume is packed after the link's `#`, so it never reaches the server when the l
 stores and logs nothing. A `tailor_resume` prompt is included for clients that show prompts. In hosts that
 support [MCP Apps](https://modelcontextprotocol.io/extensions/apps/build) (Claude, ChatGPT, VS Code…), the tool
 also shows a preview card of the tailored resume with an "Open in Resume Builder" button, so the AI never has
-to retype the link.
+to retype the link. `show_resume`'s reply also lists likely mistakes (dates in the wrong order, empty sections…)
+for the AI to fix. Two more tools: `convert_json_resume` reads a JSON Resume, and `save_resume_file` hands the
+resume back as a file.
 
 To try it locally: `npx @modelcontextprotocol/inspector --cli http://localhost:3000/mcp --transport http --method tools/list`.
 

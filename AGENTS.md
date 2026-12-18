@@ -49,8 +49,10 @@ check the generated PDF (see "PDF output").
   The MCP server reuses the rules; keep them truthfulness-first.
 - `app/mcp/route.ts`, `lib/mcp/` — the MCP server (`mcp-handler` v2, `@modelcontextprotocol/server` v2, zod 4):
   server instructions, the `tailor_resume` prompt and the `show_resume` tool, whose input schema is generated from
-  `SECTION_DEFS` (`lib/mcp/resume-schema.ts`). Stateless; it must never store or log resumes. Links use the
-  request's origin, so a preview deployment links to its own builder.
+  `SECTION_DEFS` (`lib/mcp/resume-schema.ts`). Its reply lists likely mistakes from `lib/resume-checks.ts`.
+  Two more tools: `convert_json_resume` (JSON Resume to our format) and `save_resume_file` (the resume as an
+  embedded file). Stateless; it must never store or log resumes. Links use the request's origin, so a preview
+  deployment links to its own builder.
 - `lib/mcp/preview-view.ts`, `lib/mcp/resume-html.ts` — the in-chat preview card (MCP Apps). The view is one
   self-contained HTML document with a small hand-written protocol script (no bundle, no network requests, so
   hosts need no CSP exceptions); the resume HTML is built and escaped on the server and sent in the tool
