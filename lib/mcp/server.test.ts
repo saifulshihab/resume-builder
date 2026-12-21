@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { POST } from "@/app/mcp/route";
 import { PREVIEW_HTML, PREVIEW_URI } from "@/lib/mcp/preview-view";
+import { originOf } from "@/lib/mcp/server";
 import { toJsonResume } from "@/lib/json-resume";
 import { readResumeFile } from "@/lib/resume-file";
 import { SAMPLE_RESUME } from "@/lib/resume-reducer";
@@ -103,6 +104,23 @@ describe("MCP server", () => {
     expect(message.result.structuredContent.problems).toEqual(["The resume has no email address."]);
     expect(message.result.content[0].text).toContain(
       "Possible mistakes in this resume:\n- The resume has no email address."
+    );
+  });
+
+  it("links to the public address behind a proxy or tunnel", () => {
+    const local = "http://localhost:3000/mcp";
+    const behind = (headers: Record<string, string>) => originOf(new Request(local, { headers }));
+    expect(behind({})).toBe("http://localhost:3000");
+    expect(
+      behind({ "x-forwarded-host": "abc.trycloudflare.com", "x-forwarded-proto": "https, http" })
+    ).toBe("https://abc.trycloudflare.com");
+    expect(behind({ host: "resume.example.org", "x-forwarded-proto": "https" })).toBe(
+      "https://resume.example.org"
+    );
+    // A malformed host or protocol is ignored rather than put in the link.
+    expect(behind({ "x-forwarded-host": "evil.com/path?x=" })).toBe("http://localhost:3000");
+    expect(behind({ host: "resume.example.org", "x-forwarded-proto": "javascript" })).toBe(
+      "http://localhost:3000"
     );
   });
 

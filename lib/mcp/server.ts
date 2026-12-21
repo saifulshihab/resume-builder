@@ -51,11 +51,27 @@ const SHOW_RESUME_DESCRIPTION = `Opens a resume in ${SITE_NAME}: returns a link 
 Follow these rules when tailoring:
 ${rules}`;
 
-/** Where links point: the deployment that served the request, so previews link to their own builder. */
-function originOf(request: Request | undefined): string {
+/** A header's first value: proxies append theirs ("https, http"). */
+function firstHeader(request: Request, name: string): string {
+  return (request.headers.get(name) ?? "").split(",")[0].trim().toLowerCase();
+}
+
+const HOST = /^[a-z0-9.-]+(:\d{1,5})?$/;
+
+/**
+ * Where links point: the deployment that served the request, so previews link
+ * to their own builder. Behind a proxy or tunnel (self-hosting, cloudflared),
+ * `request.url` names the local server (http://localhost:3000), so the
+ * forwarded host and protocol come first.
+ */
+export function originOf(request: Request | undefined): string {
   if (!request) return SITE_URL;
   try {
-    return new URL(request.url).origin;
+    const url = new URL(request.url);
+    const host = firstHeader(request, "x-forwarded-host") || firstHeader(request, "host");
+    const proto = firstHeader(request, "x-forwarded-proto") || url.protocol.slice(0, -1);
+    if (HOST.test(host) && (proto === "https" || proto === "http")) return `${proto}://${host}`;
+    return url.origin;
   } catch {
     return SITE_URL;
   }
