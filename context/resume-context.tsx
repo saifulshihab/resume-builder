@@ -51,6 +51,11 @@ interface LibraryContextValue {
   openResume: (id: string) => void;
   /** Adds a resume and opens it: blank, a copy of the open one, or the given content. */
   createResume: (name: string, from: "blank" | "copy" | ResumeData) => void;
+  /**
+   * Opens a resume and replaces its content, as one undo step (like opening a
+   * file). False if it was deleted in another tab since this one listed it.
+   */
+  replaceResume: (id: string, content: ResumeData) => boolean;
   renameResume: (id: string, name: string) => void;
   /** Does nothing for the last remaining resume. */
   deleteResume: (id: string) => void;
@@ -236,6 +241,16 @@ export function ResumeProvider({
           },
         });
       },
+      replaceResume(id, content) {
+        if (id !== state.activeId) {
+          const saved = readResume(storage(), id);
+          if (!saved) return false;
+          dispatchLibrary({ type: "OPEN", payload: saved });
+        }
+        // Applied after OPEN, so it lands in the opened resume's history.
+        dispatch({ type: "LOAD", payload: content });
+        return true;
+      },
       renameResume(id, name) {
         const clean = cleanName(name);
         dispatchLibrary({ type: "RENAME", payload: { id, name: clean } });
@@ -257,7 +272,7 @@ export function ResumeProvider({
         });
       },
     };
-  }, [state.ready, state.resumes, state.activeId, active, resume]);
+  }, [state.ready, state.resumes, state.activeId, active, resume, dispatch]);
 
   return (
     <LibraryContext.Provider value={libraryValue}>

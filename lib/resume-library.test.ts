@@ -53,6 +53,27 @@ describe("libraryReducer", () => {
     expect(run(restored, undo)).toBe(restored);
   });
 
+  it("replaces another resume's content from a link as one undo step", () => {
+    // What `replaceResume` sends: open the chosen resume, then load the linked content.
+    const load = (resume: ResumeData): LibraryAction => ({
+      type: "EDIT",
+      payload: { type: "APPLY", action: { type: "LOAD", payload: resume }, at: 900 },
+      at: 900,
+    });
+    const replaced = run(
+      restored,
+      { type: "OPEN", payload: { ...meta("b"), resume: named("B") } },
+      load(named("Tailored"))
+    );
+    expect(replaced.activeId).toBe("b");
+    expect(name(replaced)).toBe("Tailored");
+    expect(activeMeta(replaced).name).toBe("B");
+    expect(activeMeta(replaced).updatedAt).toBe(900);
+    // Resume "a" is untouched, and undo brings back b's own content.
+    expect(replaced.stashed.a.present.personalInfo.name).toBe("A");
+    expect(name(run(replaced, undo))).toBe("B");
+  });
+
   it("switches resumes and keeps each one's undo history for the visit", () => {
     const edited = run(restored, typeName("Ann", 500));
     const onB = run(edited, { type: "OPEN", payload: { ...meta("b"), resume: named("B") } });
