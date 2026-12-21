@@ -2,7 +2,7 @@
  * The in-chat preview card (an MCP Apps "view") shown under a show_resume
  * call in Claude, ChatGPT and other hosts that support MCP Apps. The host
  * renders this HTML in a sandboxed iframe and sends it the tool result; the
- * card shows the tailored resume and an "Open in Resume Builder" button that
+ * card shows the resume and an "Open in Resume Builder" button that
  * asks the host to open the link, so the AI never has to retype it.
  *
  * Self-contained on purpose: inline CSS and a small script speaking the MCP
@@ -111,7 +111,7 @@ function render(result) {
     return;
   }
   url = structured.url;
-  $("name").textContent = structured.name || "Tailored resume";
+  $("name").textContent = structured.name || "Resume";
   $("paper").innerHTML = preview.html; // Built and escaped on the server.
   $("hidden").textContent = preview.hidden.length
     ? "Hidden sections (kept, not shown): " + preview.hidden.join(", ")
@@ -169,14 +169,14 @@ export const PREVIEW_HTML = `<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tailored resume</title>
+<title>Resume preview</title>
 <style>${STYLES}</style>
 </head>
 <body>
 <div class="card">
   <div class="bar">
     <div>
-      <p class="label">Tailored resume</p>
+      <p class="label">Resume</p>
       <p class="name" id="name">Preparing…</p>
     </div>
     <button type="button" id="open" disabled>Open in ${SITE_NAME}</button>

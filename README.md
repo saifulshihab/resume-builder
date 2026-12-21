@@ -14,7 +14,8 @@ A clean, professional resume editor with real-time preview and one-click PDF exp
 - **Works on mobile** — switch between Edit and Preview on small screens
 - **No account required** — free to use, nothing to sign up for
 - **Tailor to a job with your own AI** — copy a prompt into any AI chat, or connect Claude, ChatGPT or another
-  assistant to the MCP server at `/mcp`; the tailored resume opens as a new resume via a link
+  assistant to the MCP server at `/mcp`; the tailored resume opens via a link, as a new resume or in place of
+  one you pick. Through the connector, the AI can also build a resume from scratch by interviewing you
 
 ## Routes
 
@@ -31,9 +32,10 @@ A clean, professional resume editor with real-time preview and one-click PDF exp
 your resume to a job posting. The assistant does the writing with its own model; the server only gives it the
 tailoring rules and the resume format, and its `show_resume` tool turns the result into a builder link. The
 resume is packed after the link's `#`, so it never reaches the server when the link is opened, and the server
-stores and logs nothing. A `tailor_resume` prompt is included for clients that show prompts. In hosts that
+stores and logs nothing. With no resume to start from, the assistant can build one by interviewing the user, using only their
+answers. Two prompts, `tailor_resume` and `build_resume`, are included for clients that show prompts. In hosts that
 support [MCP Apps](https://modelcontextprotocol.io/extensions/apps/build) (Claude, ChatGPT, VS Code…), the tool
-also shows a preview card of the tailored resume with an "Open in Resume Builder" button, so the AI never has
+also shows a preview card of the resume with an "Open in Resume Builder" button, so the AI never has
 to retype the link. `show_resume`'s reply also lists likely mistakes (dates in the wrong order, empty sections…)
 for the AI to fix. Two more tools: `convert_json_resume` reads a JSON Resume, and `save_resume_file` hands the
 resume back as a file.

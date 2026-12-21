@@ -48,7 +48,8 @@ check the generated PDF (see "PDF output").
   `SECTION_DEFS`, the copy/paste prompt and the reader for the AI's answer (`resume-builder/tailor-dialog.tsx`).
   The MCP server reuses the rules; keep them truthfulness-first.
 - `app/mcp/route.ts`, `lib/mcp/` — the MCP server (`mcp-handler` v2, `@modelcontextprotocol/server` v2, zod 4):
-  server instructions, the `tailor_resume` prompt and the `show_resume` tool, whose input schema is generated from
+  server instructions, the `tailor_resume` and `build_resume` prompts (`BUILDING_RULES`: an interview for users
+  with no resume, their answers the only facts) and the `show_resume` tool, whose input schema is generated from
   `SECTION_DEFS` (`lib/mcp/resume-schema.ts`). Its reply lists likely mistakes from `lib/resume-checks.ts`.
   Two more tools: `convert_json_resume` (JSON Resume to our format) and `save_resume_file` (the resume as an
   embedded file). Stateless; it must never store or log resumes. Links use the request's origin, so a preview

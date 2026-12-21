@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { POST } from "@/app/mcp/route";
 import { PREVIEW_HTML, PREVIEW_URI } from "@/lib/mcp/preview-view";
-import { originOf } from "@/lib/mcp/server";
+import { BUILDING_RULES, originOf } from "@/lib/mcp/server";
 import { toJsonResume } from "@/lib/json-resume";
 import { readResumeFile } from "@/lib/resume-file";
 import { SAMPLE_RESUME } from "@/lib/resume-reducer";
@@ -36,14 +36,16 @@ const withoutIds = (resume: ResumeData) =>
   JSON.parse(JSON.stringify(resume, (k, v) => (k === "id" || k === "version" ? undefined : v)));
 
 describe("MCP server", () => {
-  it("introduces itself with the tailoring rules", async () => {
+  it("introduces itself with the tailoring and building rules", async () => {
     const { message } = await call("initialize", {
       protocolVersion: "2025-06-18",
       capabilities: {},
       clientInfo: { name: "test", version: "1" },
     });
     expect(message.result.serverInfo.name).toBe("resume-builder");
-    for (const rule of TAILORING_RULES) expect(message.result.instructions).toContain(rule);
+    for (const rule of [...TAILORING_RULES, ...BUILDING_RULES]) {
+      expect(message.result.instructions).toContain(rule);
+    }
   });
 
   it("lists show_resume with every editor field in its input schema", async () => {
@@ -185,6 +187,26 @@ describe("MCP server", () => {
     const text = message.result.messages[0].content.text;
     expect(text).toContain("show_resume");
     expect(text).toContain("## Job posting\nSenior Frontend Engineer at Acme");
+  });
+
+  it("lists both prompts", async () => {
+    const { message } = await call("prompts/list");
+    const names = message.result.prompts.map((p: { name: string }) => p.name);
+    expect(names).toEqual(expect.arrayContaining(["tailor_resume", "build_resume"]));
+  });
+
+  it("gives a build_resume prompt, with or without a target job", async () => {
+    const get = async (args: Record<string, string>) => {
+      const { message } = await call("prompts/get", { name: "build_resume", arguments: args });
+      return message.result.messages[0].content.text as string;
+    };
+    const plain = await get({});
+    expect(plain).toContain("show_resume");
+    for (const rule of BUILDING_RULES) expect(plain).toContain(rule);
+    expect(plain).not.toContain("## The job I'm aiming for");
+    expect(await get({ target_job: "  Junior data analyst  " })).toContain(
+      "## The job I'm aiming for\nJunior data analyst"
+    );
   });
 
   it("refuses oversized requests before parsing them", async () => {

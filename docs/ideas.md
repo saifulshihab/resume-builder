@@ -166,6 +166,13 @@ browser extension. Keep the server stateless.
   - Postponed (2026-12-21) until idea 26 is tried in Claude: a PDF attached to the AI's reply reaches the user
     the same way as 26's file. If Claude doesn't offer that file as a download, a PDF tool won't work either.
 
+- [x] **29. Build a resume from scratch in chat** (S). Today the AI refuses when the user has no resume. Let it
+      interview the user instead and open the result with `show_resume`, using only their answers.
+  - Shipped: a `build_resume` prompt (optional target job), and the same rules in the server instructions
+    (`BUILDING_RULES`): a few questions at a time, no invented facts or numbers, unknown dates left empty, no
+    date of birth, photo, ID numbers or street address. Wording that assumed a tailored resume (the
+    `show_resume` reply, the preview card) is now neutral. The FAQ has a question about it.
+
 ## Needs a backend (changes the product)
 
 These break the "no account, your data stays on your device" promise. Hold off unless the product changes

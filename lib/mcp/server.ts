@@ -1,9 +1,9 @@
 /**
  * The MCP server people add to Claude, ChatGPT or another assistant as a
- * connector. Their assistant does the tailoring with its own model; this
- * server only states the rules and the resume format, and turns the result
- * into a builder link (see `lib/resume-link.ts`), with a list of likely
- * mistakes. It can also convert a JSON Resume and hand back the resume as a
+ * connector. Their assistant writes the resume with its own model, tailoring
+ * theirs to a job or building one with them from their answers; this server
+ * only states the rules and the resume format, and turns the result into a
+ * builder link (see `lib/resume-link.ts`), with a list of likely mistakes. It can also convert a JSON Resume and hand back the resume as a
  * file. It stores and logs nothing.
  */
 import type { McpServer } from "@modelcontextprotocol/server";
@@ -30,23 +30,43 @@ export const SHOW_RESUME_TOOL = "show_resume";
 export const CONVERT_TOOL = "convert_json_resume";
 export const FILE_TOOL = "save_resume_file";
 export const TAILOR_PROMPT = "tailor_resume";
+export const BUILD_PROMPT = "build_resume";
 
-const rules = TAILORING_RULES.map((rule) => `- ${rule}`).join("\n");
+const list = (items: readonly string[]) => items.map((item) => `- ${item}`).join("\n");
+const rules = list(TAILORING_RULES);
 
-const WHERE_THE_RESUME_COMES_FROM = `Use the resume the user gives you: a file saved from ${SITE_NAME} ("Save as file"), a PDF or document of their resume, or pasted text. If they attached a ${SITE_NAME} file, keep its "template" and "style". If it is a JSON Resume (resume.json, with "basics", "work"…), convert it with ${CONVERT_TOOL} first and work from the result. If you have no resume, ask for one; never make one up.`;
+/**
+ * Building a resume with someone who has none. Truthfulness as in
+ * `TAILORING_RULES`: the user's answers are the only source of facts.
+ */
+export const BUILDING_RULES = [
+  "Interview the user a few questions at a time: their name, contact details and the job they're aiming for; then each job, newest first (employer, title, city, start and end month, what they did and achieved); then education; then skills and tools; then any projects, certifications, languages and links they have.",
+  "Use only what the user tells you or gives you. Never invent employers, job titles, dates, degrees, skills, tools or numbers. When a result has no number, ask whether they know one; if they don't, describe it without one.",
+  'Turn their answers into short bullet points that start with a verb, adding no facts. Leave a date they don\'t know empty ("") instead of guessing.',
+  "Don't ask for what a resume shouldn't carry: date of birth, age, marital status, a photo, ID numbers or a street address (a city is enough).",
+  "If they name the job they're aiming for, put what fits it first and use its words for skills they really have.",
+  "Write in the user's language. Keep it to one page for under about ten years of experience.",
+  'Leave out "template" and "style" unless the user asks for a particular look.',
+];
+const buildingRules = list(BUILDING_RULES);
 
-export const SERVER_INSTRUCTIONS = `${SITE_NAME} tailors the user's resume to a job posting. You do the tailoring; then call ${SHOW_RESUME_TOOL} with the whole tailored resume to get a link that opens it in ${SITE_NAME}, where the user can edit it and download a PDF.
+const WHERE_THE_RESUME_COMES_FROM = `Use the resume the user gives you: a file saved from ${SITE_NAME} ("Save as file"), a PDF or document of their resume, or pasted text. If they attached a ${SITE_NAME} file, keep its "template" and "style". If it is a JSON Resume (resume.json, with "basics", "work"…), convert it with ${CONVERT_TOOL} first and work from the result. If they have none, offer to build one with them from their answers; never make one up.`;
+
+export const SERVER_INSTRUCTIONS = `${SITE_NAME} opens a resume where the user can edit it and download a PDF. You write the resume: usually by tailoring the user's resume to a job posting, or by building one with a user who has none. Then call ${SHOW_RESUME_TOOL} with the whole resume to get a link that opens it in ${SITE_NAME}.
 
 ${WHERE_THE_RESUME_COMES_FROM}
 
 Tailoring rules:
 ${rules}
 
-If ${SHOW_RESUME_TOOL}'s reply lists problems, fix the ones that are mistakes and call it again; mention to the user any you left because they are intended. Then tell the user briefly what you changed and which requirements of the posting their resume doesn't show, and give them the link exactly as returned.
+Building a resume from scratch:
+${buildingRules}
+
+If ${SHOW_RESUME_TOOL}'s reply lists problems, fix the ones that are mistakes and call it again; mention to the user any you left because they are intended. After tailoring, tell the user briefly what you changed and which requirements of the posting their resume doesn't show. Always give them the link exactly as returned.
 
 If the user asks for the resume as a file, call ${FILE_TOOL}.`;
 
-const SHOW_RESUME_DESCRIPTION = `Opens a resume in ${SITE_NAME}: returns a link that adds it to the user's resumes in their browser, where they can edit it and download a PDF. Call it with the whole tailored resume (every section, including unchanged and hidden ones) after tailoring it to a job posting.
+const SHOW_RESUME_DESCRIPTION = `Opens a resume in ${SITE_NAME}: returns a link that opens it in the user's browser, as a new resume or in place of one of theirs, where they can edit it and download a PDF. Call it with the whole resume (every section, including unchanged and hidden ones) once it's tailored to a job posting or built with the user.
 
 Follow these rules when tailoring:
 ${rules}`;
@@ -138,7 +158,7 @@ export function registerResumeServer(server: McpServer) {
         content: [
           {
             type: "text",
-            text: `Open the tailored resume in ${SITE_NAME}:\n${url}\n\nIf the user's app shows the ${SITE_NAME} preview card, they can open it from the card's button. Also give them this link exactly as it is; a changed character makes it fail to open. Opening it asks the user whether to add "${name}" as a new resume or replace one of theirs; nothing changes until they choose.${problemsText(problems)}`,
+            text: `Open the resume in ${SITE_NAME}:\n${url}\n\nIf the user's app shows the ${SITE_NAME} preview card, they can open it from the card's button. Also give them this link exactly as it is; a changed character makes it fail to open. Opening it asks the user whether to add "${name}" as a new resume or replace one of theirs; nothing changes until they choose.${problemsText(problems)}`,
           },
         ],
         structuredContent: { url, name, problems },
@@ -226,8 +246,8 @@ export function registerResumeServer(server: McpServer) {
     "resume-preview",
     PREVIEW_URI,
     {
-      title: "Tailored resume preview",
-      description: `Shows a tailored resume with a button that opens it in ${SITE_NAME}.`,
+      title: "Resume preview",
+      description: `Shows a resume with a button that opens it in ${SITE_NAME}.`,
       mimeType: PREVIEW_MIME_TYPE,
       _meta: { ui: { prefersBorder: true } },
     },
@@ -273,5 +293,38 @@ ${job_posting.trim()}`,
         },
       ],
     })
+  );
+
+  server.registerPrompt(
+    BUILD_PROMPT,
+    {
+      title: "Build my resume from scratch",
+      description: `Answer a few questions and get a resume in ${SITE_NAME}, made only from your answers.`,
+      argsSchema: z.object({
+        target_job: z
+          .string()
+          .optional()
+          .describe("The job, or kind of job, you're aiming for (optional)."),
+      }),
+    },
+    ({ target_job }) => {
+      const target = target_job?.trim();
+      return {
+        messages: [
+          {
+            role: "user",
+            content: {
+              type: "text",
+              text: `I don't have a resume yet. Help me build one by asking me questions, then open it in ${SITE_NAME} with the ${SHOW_RESUME_TOOL} tool.
+
+Rules:
+${buildingRules}
+
+Finally, give me the link and tell me I can edit everything in ${SITE_NAME}.${target ? `\n\n## The job I'm aiming for\n${target}` : ""}`,
+            },
+          },
+        ],
+      };
+    }
   );
 }
