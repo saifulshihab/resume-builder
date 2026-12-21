@@ -183,7 +183,7 @@ export const PREVIEW_HTML = `<!DOCTYPE html>
   </div>
   <p class="status" id="status" role="status"></p>
   <div id="ready" hidden>
-    <p class="note">Opens in your browser and asks before adding it to your resumes. Nothing is overwritten.</p>
+    <p class="note">Opens in your browser and asks whether to add it as a new resume or replace one of yours.</p>
     <p class="note" id="hidden"></p>
     <div class="frame"><div id="paper"></div></div>
   </div>

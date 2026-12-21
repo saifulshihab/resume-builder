@@ -149,16 +149,22 @@ browser extension. Keep the server stateless.
   - Built as a `save_resume_file` tool (embedded resource, `audience: ["user"]`), to test first: we don't know
     whether Claude or ChatGPT offers an embedded file as a download. If they don't, drop the tool; the link plus
     "Save as file" in the builder covers it.
-- [ ] **27. Update an existing resume from a link** (M). A link that replaces a resume's content instead of
+- [x] **27. Update an existing resume from a link** (M). A link that replaces a resume's content instead of
       adding a new one, e.g. after tailoring the same resume again.
   - Changes a rule from idea 11 (a link never overwrites a resume). Ask first, and make the replacement one
     undo step.
   - Needs a way to say which resume to update: saved files don't carry the library id today. Without one, let
     the user pick in the import dialog.
+  - Shipped: the link dialog asks "Open it as: a new resume (default) / a replacement" with a list of the
+    user's resumes, preselecting one with the link's name (a re-tailored copy), else the open one. Replacing
+    opens that resume and loads the content as one undo step (`replaceResume` in the provider); its name stays.
+    The AI doesn't need to know any ids. The MCP reply, the preview card and the FAQ say so.
 - [ ] **28. PDF from the server** (L). An MCP tool that returns the PDF, made with headless Chrome in a
       serverless function.
   - Heavy (Chromium on Vercel, cold starts). The PDF rules in AGENTS.md must hold there too: static fonts,
     `@page` margin 0, check with `pdffonts`. Generate the PDF in memory and keep nothing.
+  - Postponed (2026-12-21) until idea 26 is tried in Claude: a PDF attached to the AI's reply reaches the user
+    the same way as 26's file. If Claude doesn't offer that file as a download, a PDF tool won't work either.
 
 ## Needs a backend (changes the product)
 

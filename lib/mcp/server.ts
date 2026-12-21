@@ -138,7 +138,7 @@ export function registerResumeServer(server: McpServer) {
         content: [
           {
             type: "text",
-            text: `Open the tailored resume in ${SITE_NAME}:\n${url}\n\nIf the user's app shows the ${SITE_NAME} preview card, they can open it from the card's button. Also give them this link exactly as it is; a changed character makes it fail to open. Opening it asks before adding "${name}" to their resumes; nothing is overwritten.${problemsText(problems)}`,
+            text: `Open the tailored resume in ${SITE_NAME}:\n${url}\n\nIf the user's app shows the ${SITE_NAME} preview card, they can open it from the card's button. Also give them this link exactly as it is; a changed character makes it fail to open. Opening it asks the user whether to add "${name}" as a new resume or replace one of theirs; nothing changes until they choose.${problemsText(problems)}`,
           },
         ],
         structuredContent: { url, name, problems },

@@ -43,7 +43,7 @@ check the generated PDF (see "PDF output").
   JSON Resume import/export. Opened files always go through `parseResume`.
 - `lib/resume-link.ts` — a resume packed into a builder link (`/builder#import=…`, deflated + base64url, after
   `#` so it never reaches the server), e.g. from an AI assistant. `resume-builder/import-link.tsx` asks, then
-  adds it as a new resume; it never overwrites one.
+  adds it as a new resume or, if the user picks one, replaces that resume's content as an undo step.
 - `lib/tailoring.ts` — tailoring a resume to a job with the user's own AI: the rules, a format guide generated from
   `SECTION_DEFS`, the copy/paste prompt and the reader for the AI's answer (`resume-builder/tailor-dialog.tsx`).
   The MCP server reuses the rules; keep them truthfulness-first.
